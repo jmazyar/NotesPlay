@@ -1,29 +1,17 @@
-name: Build/Release
+name: Publish
 
-# Started by hand from the Actions tab: pick the branch, the tag, whether to publish a release
-# or only build the files, and whether to run the tests and update the README screenshots.
-# "Publish release" makes a GitHub release with the web package and deploys the app to
-# GitHub Pages (Settings → Pages → Source: GitHub Actions).
+# Started by hand from the Actions tab. It runs the tests, then publishes a new version:
+# a GitHub release with the offline ZIP, and the app on GitHub Pages
+# (needs Settings → Pages → Source: GitHub Actions, once).
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Version tag, such as v0.0.1 or v0.2.0. Leave empty to publish the next patch version (v0.0.1 for the first release).
+        description: Version tag, such as v0.2.0. Leave empty for the next patch version (v0.0.1 for the first release).
         type: string
         default: ''
-      mode:
-        description: What to do with the build
-        type: choice
-        options:
-          - Publish release
-          - Build only
-        default: Publish release
-      checks:
-        description: Run the tests (always on when publishing)
-        type: boolean
-        default: true
       screenshots:
-        description: Update README screenshots (runs the tests too; committed only when they pass)
+        description: Update the README screenshots
         type: boolean
         default: true
 
@@ -31,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.mode == 'Build only' && format('notescale-build-{0}', github.run_id) || 'notescale-release' }}
+  group: notescale-publish
 
 jobs:
   plan:
@@ -39,90 +27,49 @@ jobs:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       version: ${{ steps.plan.outputs.version }}
-      mode: ${{ steps.plan.outputs.mode }}
       head: ${{ steps.plan.outputs.head }}
-      checks: ${{ steps.plan.outputs.checks }}
-      screenshots: ${{ steps.plan.outputs.screenshots }}
     steps:
       - uses: actions/checkout@v7
-      - name: Plan the release
+      - name: Choose the version
         id: plan
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
           REQUESTED_TAG: ${{ inputs.tag }}
-          REQUESTED_MODE: ${{ inputs.mode }}
-          CHECKS: ${{ inputs.checks }}
-          SCREENSHOTS: ${{ inputs.screenshots }}
-        shell: bash
         run: |
           tag="${REQUESTED_TAG// /}"
-          mode="$REQUESTED_MODE"
-          version=''
-          if [[ -z "$tag" && "$mode" != 'Build only' ]]; then
-            # Next patch version after the newest published release, or v0.0.1 for the first one.
-            releases="$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName')"
-            latest="$(grep -E '^v[0-9]+\.[0-9]+(\.[0-9]+)?$' <<< "$releases" | sort -V | tail -n 1 || true)"
+          if [[ -z "$tag" ]]; then
+            # Next patch version after the newest release, or v0.0.1 for the first one.
+            latest="$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName' |
+              grep -E '^v[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | tail -n 1 || true)"
             if [[ -z "$latest" ]]; then
               tag=v0.0.1
             else
               IFS=. read -r major minor patch <<< "${latest#v}"
               tag="v$major.$minor.$(( ${patch:-0} + 1 ))"
             fi
-            echo "No tag entered: publishing $tag."
           fi
-          if [[ -n "$tag" ]]; then
-            tag="v${tag#v}"
-            if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$ ]]; then
-              echo "::error::Use a numeric tag such as v0.0.1 or v0.2.0."
-              exit 1
-            fi
-            version="${tag#v}"
-            [[ "$version" == *.*.* ]] || version="$version.0"
+          tag="v${tag#v}"
+          if [[ ! "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(\.(0|[1-9][0-9]*))?$ ]]; then
+            echo "::error::Use a numeric tag such as v0.0.1 or v0.2.0."
+            exit 1
           fi
-
-          # The screenshots are taken by the test job, and a release is only made when the tests pass.
-          checks="$CHECKS"
-          if [[ "$SCREENSHOTS" == true || "$mode" != 'Build only' ]]; then
-            checks=true
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::$tag is already released. Choose a new tag."
+            exit 1
           fi
-
-          head="$(git rev-parse HEAD)"
-          if [[ "$mode" != 'Build only' ]]; then
-            refs="$(git ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}")"
-            if [[ -n "$refs" ]]; then
-              # An annotated tag has a second, peeled ref containing the commit.
-              tagged="$(awk '/\^\{\}$/{peeled=$1} {hash=$1} END {print peeled ? peeled : hash}' <<< "$refs")"
-              if [[ "$tagged" != "$head" ]]; then
-                echo "::error::$tag points to a different commit. Choose its commit or use a new tag."
-                exit 1
-              fi
-            fi
-            if [[ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" == false ]]; then
-              echo "::error::$tag is already published. Choose a new tag or use Build only."
-              exit 1
-            fi
-          fi
+          version="${tag#v}"
+          [[ "$version" == *.*.* ]] || version="$version.0"
           {
             echo "tag=$tag"
             echo "version=$version"
-            echo "mode=$mode"
-            echo "head=$head"
-            echo "checks=$checks"
-            echo "screenshots=$SCREENSHOTS"
+            echo "head=$(git rev-parse HEAD)"
           } >> "$GITHUB_OUTPUT"
-          {
-            echo "### $mode: ${tag:-development build}"
-            echo "Commit \`${head::7}\` on \`$GITHUB_REF_NAME\`."
-            echo "Tests: $checks. README screenshots: $SCREENSHOTS."
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo "### Publishing $tag from \`$GITHUB_REF_NAME\`" >> "$GITHUB_STEP_SUMMARY"
 
-  # Unit tests of the music code, browser tests of the app and the note recognition,
-  # and the README screenshots. A release is only created when they pass.
-  checks:
-    name: Tests
+  # Unit tests of the music code and browser tests of the app and the note recognition.
+  # Nothing is published unless they pass.
+  test:
     needs: plan
-    if: needs.plan.outputs.checks == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -133,224 +80,65 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.head }}
           persist-credentials: false
-
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-
-      # The browser is downloaded once per Playwright version; its system libraries
-      # (and the emoji font for the screenshots) are still installed on every run.
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-1.66.1-${{ runner.os }}
-
       - name: Install the test tools and the browser
         run: |
           npm ci
           npx playwright install --with-deps chromium
-
       - name: Tests
         run: npm test
-
       - name: Take the README screenshots
-        if: ${{ !cancelled() && needs.plan.outputs.screenshots == 'true' }}
+        if: inputs.screenshots
         run: node tests/screenshots.mjs "$RUNNER_TEMP/screenshots"
-
       - name: Keep the screenshots
-        if: ${{ !cancelled() && needs.plan.outputs.screenshots == 'true' }}
+        if: inputs.screenshots
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
           path: ${{ runner.temp }}/screenshots
-          if-no-files-found: ignore
           retention-days: 14
 
-  # The only job that pushes to the branch. It runs once every check has passed.
-  commit-screenshots:
-    name: Commit README screenshots
-    needs: [plan, checks]
-    if: needs.plan.outputs.screenshots == 'true' && github.ref_type == 'branch'
-    # During a release, a failed push of the pictures must not stop the release.
-    continue-on-error: ${{ needs.plan.outputs.mode == 'Publish release' }}
+  release:
+    needs: [plan, test]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      # The branch tip: the pictures are committed on top of whatever is there now.
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: screenshots
-          path: docs/screenshots
-      - name: Commit the screenshots
-        env:
-          ACTOR: ${{ github.actor }}
-          ACTOR_ID: ${{ github.actor_id }}
-        run: |
-          # Committed in the name of whoever started the run, so the history has no bot author.
-          git config user.name "$ACTOR"
-          git config user.email "$ACTOR_ID+$ACTOR@users.noreply.github.com"
-          git add docs/screenshots
-          if git diff --cached --quiet; then echo "Screenshots unchanged."; exit 0; fi
-          git commit -m "Update screenshots"
-          # The branch may have moved on while the checks ran.
-          git pull --rebase origin "$GITHUB_REF_NAME"
-          git push origin "HEAD:$GITHUB_REF_NAME"
-
-  # The app needs no build: the web folder is the site. This job only writes the
-  # version number into it and packs it.
-  web:
-    needs: plan
-    name: Web package
-    runs-on: ubuntu-latest
-    steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.head }}
-      - name: Write the version number
+      - name: Write the version number into the app
         env:
           VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          # Shown in the page footer; a new number also makes installed apps fetch the new files.
+          sed -i "s/^export const VERSION = \"dev\";/export const VERSION = \"$VERSION\";/" web/js/version.js
+          sed -i "s/^const VERSION = \"dev\";/const VERSION = \"$VERSION\";/" web/sw.js
+          grep -q "\"$VERSION\"" web/js/version.js
+          grep -q "\"$VERSION\"" web/sw.js
+      - name: Create the release with the offline ZIP
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.plan.outputs.tag }}
           HEAD: ${{ needs.plan.outputs.head }}
         run: |
-          version="${VERSION:-dev-${HEAD::7}}"
-          # Shown in the page footer; a new number also makes installed apps fetch the new files.
-          sed -i "s/^export const VERSION = \"dev\";/export const VERSION = \"$version\";/" web/js/version.js
-          sed -i "s/^const VERSION = \"dev\";/const VERSION = \"$version\";/" web/sw.js
-          grep -q "\"$version\"" web/js/version.js
-          grep -q "\"$version\"" web/sw.js
+          (cd web && zip -q -r ../NoteScale-Player-web.zip .)
+          gh release create "$TAG" NoteScale-Player-web.zip --target "$HEAD" \
+            --title "NoteScale Player $TAG" --notes-file .github/release-description.md --generate-notes --latest
       - name: Upload the GitHub Pages site
-        if: >-
-          needs.plan.outputs.mode == 'Publish release'
-          && (github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch)
         uses: actions/upload-pages-artifact@v5
         with:
           path: web/
-      - name: Upload the site files for a manual build
-        if: needs.plan.outputs.mode == 'Build only'
-        uses: actions/upload-artifact@v7
-        with:
-          name: NoteScale-Player-web
-          path: web/
-          if-no-files-found: error
-      - name: Package the site for the release
-        if: needs.plan.outputs.mode != 'Build only'
-        working-directory: web
-        run: |
-          mkdir -p ../dist
-          zip -q -r ../dist/NoteScale-Player-web.zip .
-      - name: Upload the web release package
-        if: needs.plan.outputs.mode != 'Build only'
-        uses: actions/upload-artifact@v7
-        with:
-          name: NoteScale-Player-web
-          path: dist/NoteScale-Player-web.zip
-          if-no-files-found: error
-          compression-level: 0
 
-  create-release:
-    needs: [plan, checks, web]
-    if: >-
-      !cancelled() && !failure() && needs.plan.result == 'success' && needs.checks.result == 'success'
-      && needs.plan.outputs.mode != 'Build only'
+  deploy:
+    needs: release
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ needs.plan.outputs.head }}
-          persist-credentials: false
-      - name: Find or create the draft release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
-          RELEASE_HEAD: ${{ needs.plan.outputs.head }}
-        run: |
-          # Checked again here rather than taken from the plan: the tag may have been pushed by
-          # hand since, for example before re-running this job.
-          tag_args=(--target "$RELEASE_HEAD")
-          refs="$(git ls-remote origin "refs/tags/$RELEASE_TAG" "refs/tags/$RELEASE_TAG^{}")"
-          if [[ -n "$refs" ]]; then
-            tagged="$(awk '/\^\{\}$/{peeled=$1} {hash=$1} END {print peeled ? peeled : hash}' <<< "$refs")"
-            if [[ "$tagged" != "$RELEASE_HEAD" ]]; then
-              echo "::error::$RELEASE_TAG points to a different commit than this build (${RELEASE_HEAD::7})."
-              exit 1
-            fi
-            tag_args+=(--verify-tag)
-          else
-            # GitHub does not let a workflow create a tag for a commit whose workflow files differ
-            # from the default branch, as when workflow changes are pushed while this run builds.
-            default="$(gh api "repos/$GH_REPO" --jq .default_branch)"
-            changed="$(gh api "repos/$GH_REPO/compare/$RELEASE_HEAD...$default" \
-              --jq '[.files[]?.filename | select(startswith(".github/workflows/"))] | join(", ")')"
-            if [[ -n "$changed" ]]; then
-              echo "::error::The workflow files on $default ($changed) changed after ${RELEASE_HEAD::7}, so GitHub does not let this run create the tag $RELEASE_TAG. Either run Build/Release again from the latest commit, or push the tag yourself with: git tag $RELEASE_TAG ${RELEASE_HEAD::7} && git push origin $RELEASE_TAG, then use Re-run failed jobs."
-              exit 1
-            fi
-          fi
-
-          description="$RUNNER_TEMP/release-description.md"
-          tag_notes="$(git for-each-ref \
-            --format='%(if:equals=tag)%(objecttype)%(then)%(contents:subject)%0a%0a%(contents:body)%(end)' \
-            "refs/tags/$RELEASE_TAG")"
-          {
-            if [[ -n "$tag_notes" ]]; then
-              printf '%s\n\n' "$tag_notes"
-            fi
-            cat .github/release-description.md
-          } > "$description"
-
-          if release="$(gh release view "$RELEASE_TAG" --json isDraft,body)"; then
-            if ! jq -e '.isDraft' <<< "$release" >/dev/null; then
-              echo "::error::$RELEASE_TAG is already published."
-              exit 1
-            fi
-            if jq -e '(.body // "") | test("\\S") | not' <<< "$release" >/dev/null; then
-              gh release edit "$RELEASE_TAG" --notes-file "$description"
-            fi
-            # A draft from an earlier run may still target an older commit.
-            gh release edit "$RELEASE_TAG" --target "$RELEASE_HEAD"
-          else
-            gh release create "$RELEASE_TAG" "${tag_args[@]}" --draft \
-              --title "NoteScale Player $RELEASE_TAG" --generate-notes --notes "$(cat "$description")"
-          fi
-
-  publish:
-    name: Upload release files
-    needs: [plan, create-release]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: NoteScale-Player-web
-          path: dist
-      - name: Upload the web package and publish the release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ needs.plan.outputs.tag }}
-        run: |
-          if [[ "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" != true ]]; then
-            echo "::error::$RELEASE_TAG must be a draft before files can be uploaded."
-            exit 1
-          fi
-          gh release upload "$RELEASE_TAG" dist/NoteScale-Player-web.zip --clobber
-          # The release stays a draft while files upload, then goes public here.
-          gh release edit "$RELEASE_TAG" --title "NoteScale Player $RELEASE_TAG" --draft=false --latest
-
-  deploy-web:
-    name: Deploy web app to GitHub Pages
-    needs: [plan, publish]
-    if: >-
-      needs.plan.outputs.mode == 'Publish release'
-      && (github.ref_type == 'tag' || github.ref_name == github.event.repository.default_branch)
-    runs-on: ubuntu-latest
-    concurrency:
-      group: notescale-github-pages
     permissions:
       pages: write
       id-token: write
@@ -361,3 +149,31 @@ jobs:
       - name: Publish the site
         id: pages
         uses: actions/deploy-pages@v5
+
+  # Commits the new README screenshots. A failure here does not affect the release.
+  screenshots:
+    needs: [test, release]
+    if: inputs.screenshots && github.ref_type == 'branch'
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: docs/screenshots
+      - name: Commit the screenshots
+        env:
+          ACTOR: ${{ github.actor }}
+          ACTOR_ID: ${{ github.actor_id }}
+        run: |
+          # Committed in the name of whoever started the run.
+          git config user.name "$ACTOR"
+          git config user.email "$ACTOR_ID+$ACTOR@users.noreply.github.com"
+          git add docs/screenshots
+          if git diff --cached --quiet; then echo "Screenshots unchanged."; exit 0; fi
+          git commit -m "Update screenshots"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
