@@ -31,81 +31,132 @@
   <main>
     <!-- The staff: every mode writes its notes here -->
     <section class="card staff-card">
-      <div class="toolbar">
+      <div class="toolbar main-bar">
         <div class="transport">
-          <button id="play" class="primary" title="Play the notes on the staff">▶ Play</button>
-          <button id="stop" title="Stop">■ Stop</button>
+          <button id="play" class="primary">▶ Play</button>
+          <button id="stop" aria-label="Stop">■<span class="wide"> Stop</span></button>
         </div>
-        <label>Tempo <input id="tempo" type="number" min="30" max="240" step="5" value="100"> BPM</label>
-        <label>Clef
-          <select id="clef">
-            <option value="treble">Treble</option>
-            <option value="bass">Bass</option>
-          </select>
-        </label>
-        <label title="Time signature: how many beats in each bar">Time <select id="time"></select></label>
-        <label class="check"><input id="names" type="checkbox" checked> Note names</label>
-      </div>
-      <div class="toolbar practice-bar">
-        <label class="check" title="Click on every beat while playing"><input id="metronome" type="checkbox"> Metronome</label>
-        <label class="check" title="One bar of clicks before the music starts"><input id="count-in" type="checkbox"> Count in</label>
-        <label class="check" title="Play again and again: practise a passage, slower if you like"><input id="loop" type="checkbox"> Loop</label>
-        <span id="loop-range" class="loop-range" hidden>bars
-          <input id="loop-from" type="number" min="1" value="1" aria-label="First bar of the loop"> to
-          <input id="loop-to" type="number" min="1" value="1" aria-label="Last bar of the loop"></span>
-        <button id="practice" class="toggle" aria-pressed="false" title="The app waits until you play the right key, then goes on" aria-label="Practice">🎯<span class="wide"> Practice</span></button>
-        <span class="spacer"></span>
-        <button id="undo" title="Undo the last change (Ctrl+Z)" aria-label="Undo" disabled>↶<span class="wide"> Undo</span></button>
-        <button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷<span class="wide"> Redo</span></button>
-        <button id="clear" title="Remove all notes">Clear</button>
-        <details class="menu" id="share-menu">
-          <summary class="button" title="Share or save these notes" aria-label="Share">⤴<span class="wide"> Share</span></summary>
-          <div class="menu-items">
-            <button id="share-link">🔗 Copy a link to these notes</button>
-            <button id="export-midi">🎼 Save as MIDI file</button>
-            <button id="export-png">🖼️ Save as picture (PNG)</button>
+        <div class="segmented" id="speed" role="group" aria-label="Speed">
+          <button data-speed="0.5" aria-label="Slow">🐢<span class="wide"> Slow</span></button>
+          <button data-speed="0.75" aria-label="Medium"><span class="wide">Medium</span><span class="narrow">¾</span></button>
+          <button data-speed="1" class="selected" aria-label="Normal"><span class="wide">Normal</span><span class="narrow">1×</span></button>
+        </div>
+        <details class="menu" id="practice-menu">
+          <summary id="practice" class="button toggle" aria-pressed="false" aria-label="Practice">🎯<span class="wide"> Practice</span></summary>
+          <div class="menu-items practice-items">
+            <div id="hand-choice" class="segmented" role="group" aria-label="Hand" hidden>
+              <button data-hand="right" class="selected">Right hand</button>
+              <button data-hand="left">Left hand</button>
+              <button data-hand="both">Both</button>
+            </div>
+            <button id="practice-wait"><strong>⏳ Wait for me</strong><small>The next key lights up. Take your time.</small></button>
+            <button id="practice-along"><strong>🎵 Play along</strong><small>The music plays; play your part in time and get a score.</small></button>
           </div>
         </details>
+        <div class="bar-end">
+          <button id="undo" aria-label="Undo" disabled>↶</button>
+          <button id="redo" aria-label="Redo" disabled>↷</button>
+          <details class="menu" id="more-menu">
+            <summary class="button" aria-label="More options">⋯<span class="wide"> More</span></summary>
+            <div class="menu-items more-items">
+              <p class="menu-title">Playing</p>
+              <label>Song speed <input id="tempo" type="number" min="30" max="240" step="5" value="100"> beats/min</label>
+              <label class="check"><input id="metronome" type="checkbox"> Metronome</label>
+              <label class="check"><input id="count-in" type="checkbox"> Count in</label>
+              <label class="check"><input id="loop" type="checkbox"> Loop</label>
+              <span id="loop-range" class="loop-range" hidden>bars
+                <input id="loop-from" type="number" min="1" value="1" aria-label="First bar of the loop"> to
+                <input id="loop-to" type="number" min="1" value="1" aria-label="Last bar of the loop"></span>
+              <p class="menu-title">Staff</p>
+              <label class="check"><input id="names" type="checkbox" checked> Note names</label>
+              <label class="check"><input id="colours" type="checkbox"> Colour notes</label>
+              <label>Clef
+                <select id="clef">
+                  <option value="treble">Treble</option>
+                  <option value="bass">Bass</option>
+                </select>
+              </label>
+              <label>Time <select id="time"></select></label>
+              <label>Key <select id="key"></select></label>
+              <button id="add-hand">🎹 Add a left hand (bass staff)</button>
+              <div class="transpose" role="group" aria-label="Move all notes">
+                <span>Move all notes</span>
+                <button data-transpose="-1">▼ ½ step</button>
+                <button data-transpose="1">▲ ½ step</button>
+                <button data-transpose="-12">▼ octave</button>
+                <button data-transpose="12">▲ octave</button>
+              </div>
+              <p class="menu-title">Share &amp; save</p>
+              <button id="save-song">💾 Save to My songs</button>
+              <button id="share-link">🔗 Copy a link to these notes</button>
+              <button id="export-midi">🎼 Save as MIDI file</button>
+              <button id="export-png">🖼️ Save as picture (PNG)</button>
+              <button id="print">🖨️ Print</button>
+              <hr>
+              <button id="clear">🗑️ Clear the staff</button>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div id="count" class="count" aria-live="assertive" hidden></div>
+      <div id="welcome" class="welcome" hidden>
+        <p class="welcome-title">Welcome! What would you like to do?</p>
+        <div class="welcome-choices">
+          <button data-welcome="songs"><span aria-hidden="true">🎵</span><strong>Play a song</strong><small>Pick one, listen, then play it yourself</small></button>
+          <button data-welcome="write"><span aria-hidden="true">✏️</span><strong>Write notes</strong><small>Play the piano or tap the staff</small></button>
+          <button data-welcome="image"><span aria-hidden="true">📷</span><strong>Read a photo</strong><small>Turn printed music into sound</small></button>
+        </div>
       </div>
       <div id="staff" class="staff" aria-label="Music staff"></div>
       <p id="practice-hint" class="practice-hint" role="status" hidden></p>
       <div id="write-bar" class="toolbar write-bar" aria-label="Length of new notes">
+        <div class="segmented" id="write-hand" role="group" aria-label="Write to" hidden>
+          <button data-hand="0" aria-label="Right hand"><span class="wide">Right hand</span><span class="narrow">R</span></button>
+          <button data-hand="1" aria-label="Left hand"><span class="wide">Left hand</span><span class="narrow">L</span></button>
+        </div>
         <span class="write-label">New notes</span>
         <div class="segmented" id="duration">
-          <button data-value="w" title="Whole note"><span class="wide">Whole</span><span class="narrow">1</span></button>
-          <button data-value="h" title="Half note"><span class="wide">Half</span><span class="narrow">½</span></button>
-          <button data-value="q" class="selected" title="Quarter note">♩<span class="wide"> Quarter</span><span class="narrow">¼</span></button>
-          <button data-value="8" title="Eighth note">♪<span class="wide"> Eighth</span><span class="narrow">⅛</span></button>
-          <button data-value="16" title="Sixteenth note">♬<span class="wide"> 16th</span><span class="narrow">1/16</span></button>
+          <button data-value="w" aria-label="Whole note"><span class="wide">Whole</span><span class="narrow">1</span></button>
+          <button data-value="h" aria-label="Half note"><span class="wide">Half</span><span class="narrow">½</span></button>
+          <button data-value="q" class="selected" aria-label="Quarter note">♩<span class="wide"> Quarter</span><span class="narrow">¼</span></button>
+          <button data-value="8" aria-label="Eighth note">♪<span class="wide"> Eighth</span><span class="narrow">⅛</span></button>
+          <button data-value="16" aria-label="Sixteenth note">♬<span class="wide"> 16th</span><span class="narrow">1/16</span></button>
         </div>
-        <button id="dot" class="toggle" aria-pressed="false" title="Dotted note: one and a half times as long. A dotted half lasts 3 beats, a dotted quarter 1½.">• Dotted</button>
-        <button id="rest" title="Add a rest (silence) of this length">Rest</button>
+        <button id="dot" class="toggle" aria-pressed="false">• Dotted</button>
+        <button id="rest">Rest</button>
+        <button id="paste" hidden>📋 Paste</button>
       </div>
       <div id="edit-bar" class="toolbar edit-bar" hidden>
         <strong id="edit-label"></strong>
-        <button data-edit="up" title="One step higher (↑ key)">▲</button>
-        <button data-edit="down" title="One step lower (↓ key)">▼</button>
-        <button data-edit="#" title="Sharp">♯</button>
-        <button data-edit="b" title="Flat">♭</button>
-        <button data-edit="n" title="Natural">♮</button>
+        <button data-edit="up" aria-label="One step higher">▲</button>
+        <button data-edit="down" aria-label="One step lower">▼</button>
+        <button data-edit="#" aria-label="Sharp">♯</button>
+        <button data-edit="b" aria-label="Flat">♭</button>
+        <button data-edit="n" aria-label="Natural">♮</button>
         <div class="segmented">
-          <button data-length="w" title="Whole note">1</button>
-          <button data-length="h" title="Half note">½</button>
-          <button data-length="q" title="Quarter note">¼</button>
-          <button data-length="8" title="Eighth note">⅛</button>
-          <button data-length="16" title="Sixteenth note">1/16</button>
+          <button data-length="w" aria-label="Whole note">1</button>
+          <button data-length="h" aria-label="Half note">½</button>
+          <button data-length="q" aria-label="Quarter note">¼</button>
+          <button data-length="8" aria-label="Eighth note">⅛</button>
+          <button data-length="16" aria-label="Sixteenth note">1/16</button>
         </div>
-        <button data-edit="dot" class="toggle" aria-pressed="false" title="Dotted note: one and a half times as long (. key)">• Dot</button>
-        <button data-edit="rest" title="Make it a rest (silence)">Rest</button>
-        <button data-edit="delete" title="Delete (Delete key)">Delete</button>
-        <button data-edit="done" class="primary" title="Done (Esc key)">Done</button>
+        <button data-edit="dot" class="toggle" aria-pressed="false">• Dot</button>
+        <button data-edit="rest">Rest</button>
+        <button data-edit="more" aria-label="Select one more note">⇢<span class="wide"> Select more</span></button>
+        <button data-edit="copy" aria-label="Copy">📋<span class="wide"> Copy</span></button>
+        <button data-edit="delete">Delete</button>
+        <button data-edit="done" class="primary">Done</button>
       </div>
-      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to write a note there, or play the piano. Tap a note to change it.</p>
+      <p id="tip" class="tip" role="status" hidden></p>
+      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to write a note there, or play the piano. For a chord, hold a key and press the others. Tap a note to change it.</p>
       <p id="scale-guess" class="hint"></p>
     </section>
 
     <!-- The piano sits right under the staff, so you see both while you play -->
     <section class="card piano-card">
+      <div class="piano-bar">
+        <button id="piano-full" aria-label="Full screen piano">⤢<span class="wide"> Full screen</span></button>
+      </div>
       <div id="piano"></div>
     </section>
 
@@ -117,6 +168,7 @@
       <button role="tab" data-tab="songs" aria-selected="false"><span aria-hidden="true">🎵</span> Songs</button>
       <button role="tab" data-tab="scales" aria-selected="false"><span aria-hidden="true">🎼</span> Scales</button>
       <button role="tab" data-tab="image" aria-selected="false"><span aria-hidden="true">📷</span> Image</button>
+      <button role="tab" data-tab="quiz" aria-selected="false"><span aria-hidden="true">🧠</span> Quiz</button>
     </nav>
 
     <section class="card tab-panel" data-panel="keyboard">
@@ -133,6 +185,11 @@
     <section class="card tab-panel" data-panel="songs" hidden>
       <p class="hint first">Pick a song: its notes appear on the staff and it starts playing.
         Then change notes, the tempo, or play along on the piano.</p>
+      <div id="my-songs" hidden>
+        <h3 class="list-title">My songs</h3>
+        <div id="my-song-list" class="song-grid"></div>
+        <h3 class="list-title">Sample songs</h3>
+      </div>
       <div id="song-list" class="song-grid"></div>
     </section>
 
@@ -171,15 +228,42 @@
         <span class="hint">Try a sample picture:</span>
         <button id="sample" class="sample"><img src="samples/sample.png" alt="" loading="lazy"> Melody</button>
         <button id="sample-piano" class="sample"><img src="samples/piano.png" alt="" loading="lazy"> Piano, two hands</button>
+        <button id="sample-saints" class="sample"><img src="samples/saints.png" alt="" loading="lazy"> With rests</button>
+        <button id="sample-minuet" class="sample"><img src="samples/minuet.png" alt="" loading="lazy"> Key of G, eighths</button>
+        <button id="sample-bass" class="sample"><img src="samples/bass.png" alt="" loading="lazy"> Bass clef</button>
+        <button id="sample-photo" class="sample"><img src="samples/photo.jpg" alt="" loading="lazy"> Phone photo</button>
       </div>
       <p class="hint">You can also drop an image here or paste a screenshot (<kbd>Ctrl</kbd>+<kbd>V</kbd>).
         Works best with printed music that is sharp, straight and well lit, one melody per staff.
         Everything happens on your device: the picture is not uploaded.</p>
       <p id="image-status" class="status" role="status"></p>
+      <div id="crop" class="crop" hidden></div>
       <div class="image-view"><canvas id="image-canvas" hidden></canvas></div>
     </section>
 
     <div id="toast" class="toast" role="status" hidden></div>
+
+    <section class="card tab-panel" data-panel="quiz" hidden>
+      <p class="hint first">Which note is this? Play it on the piano (any octave), or tap its letter.</p>
+      <div class="toolbar">
+        <label>Clef
+          <select id="quiz-clef">
+            <option value="treble">Treble</option>
+            <option value="bass">Bass</option>
+          </select>
+        </label>
+        <label>Notes
+          <select id="quiz-level">
+            <option value="easy">On the staff</option>
+            <option value="hard">Also above and below it</option>
+          </select>
+        </label>
+        <span class="quiz-score" role="status"></span>
+      </div>
+      <div id="quiz-staff" class="quiz-staff"></div>
+      <div class="quiz-letters" role="group" aria-label="Answer"></div>
+      <p class="quiz-feedback" role="status"></p>
+    </section>
 
     <details class="card settings">
       <summary>Settings</summary>
@@ -190,6 +274,8 @@
             <option value="synth">Synthesizer</option>
           </select>
         </label>
+        <button id="midi-connect" hidden>🎹 Use a MIDI keyboard</button>
+        <span id="midi-status" class="midi-status" role="status"></span>
         <label>Reference A4 tuning <input id="tuning" type="number" min="400" max="480" step="1" value="440"> Hz</label>
       </div>
     </details>

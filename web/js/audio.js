@@ -124,10 +124,12 @@ let playId = 0; // goes up on every stop, so a play that is still starting knows
  *   loop:      start again at `from` when `to` is reached, until stopped
  *   metronome: click on every beat, louder on the first beat of each bar
  *   countIn:   click one bar before the music starts, to get the tempo
+ *   mute:      parts (by index) not to play: the hand you play yourself
+ * onCount(n) shows the count-in: 1, 2, 3… with each click, and null when the music starts.
  * onStep(index) runs when each moment of the song's timeline starts, so the screen can
  * highlight it; onDone() runs at the end (not when stopped, and never when looping).
  */
-export async function playSong(song, { bpm = 100, from = 0, to = songLength(song), loop = false, metronome = false, countIn = false, onStep, onDone } = {}) {
+export async function playSong(song, { bpm = 100, from = 0, to = songLength(song), loop = false, metronome = false, countIn = false, mute = [], onCount, onStep, onDone } = {}) {
   stop();
   const mine = playId;
   await ensureAudio(); // the piano sounds may still be loading…
@@ -141,21 +143,42 @@ export async function playSong(song, { bpm = 100, from = 0, to = songLength(song
   const at = (t) => (lead + t - from) * beat; // seconds after the start
 
   const events = [];
-  if (countIn) for (const c of clicks(song, from - lead, from)) events.push({ time: at(c.time), accent: c.accent, isClick: true });
+  let count = 0;
+  if (countIn) {
+    for (const c of clicks(song, from - lead, from)) {
+      count = c.accent ? 1 : count + 1; // "1 2 3 4": a new bar starts at 1
+      events.push({ time: at(c.time), accent: c.accent, isClick: true, count });
+    }
+  }
   if (metronome) for (const c of clicks(song, from, to)) events.push({ time: at(c.time), accent: c.accent, isClick: true });
   timeline(song).forEach((step, index) => {
     if (step.time >= from - 1e-9 && step.time < to - 1e-9) events.push({ time: at(step.time), index, step });
   });
 
+  // Sounds are planned a little ahead of time; the screen follows when they are heard.
+  // (Not with Tone's Draw: it skips anything late, in a hidden tab or a busy moment, and
+  // then the end of the song or of the count-in would never be shown.)
+  const later = (time, show) =>
+    setTimeout(() => mine === playId && show(), Math.max(0, (time - Tone.getContext().currentTime) * 1000));
+
   const transport = Tone.getTransport();
-  part = new Tone.Part((time, { index, step, isClick, accent }) => {
-    if (isClick) return click.triggerAttackRelease(accent ? 1760 : 1175, 0.03, time);
-    for (const { event } of step.items) {
+  let counting = countIn;
+  part = new Tone.Part((time, { index, step, isClick, accent, count }) => {
+    if (isClick) {
+      if (count) later(time, () => onCount?.(count));
+      return click.triggerAttackRelease(accent ? 1760 : 1175, 0.03, time);
+    }
+    if (counting) {
+      counting = false;
+      later(time, () => onCount?.(null));
+    }
+    for (const { event, part: p } of step.items) {
+      if (mute.includes(p)) continue;
       // A note may not ring on past the end of the loop.
       const length = Math.min(beatsOf(event), to - step.time) * beat * 0.95;
       if (event.notes.length) instrument().triggerAttackRelease(toHz(event.notes), length, time);
     }
-    Tone.getDraw().schedule(() => onStep?.(index), time);
+    later(time, () => onStep?.(index));
   }, events).start(0);
 
   if (loop) {
@@ -165,10 +188,10 @@ export async function playSong(song, { bpm = 100, from = 0, to = songLength(song
     transport.loopEnd = at(to);
   } else {
     transport.scheduleOnce((time) => {
-      Tone.getDraw().schedule(() => {
+      later(time, () => {
         stop();
         onDone?.();
-      }, time);
+      });
     }, at(to) + 0.3);
   }
   transport.start("+0.05");
@@ -176,9 +199,8 @@ export async function playSong(song, { bpm = 100, from = 0, to = songLength(song
 
 /** Stop playing. Notes planned for later are cancelled too. */
 export function stop() {
-  playId++;
+  playId++; // highlights and counts planned but not shown yet are dropped (see `later`)
   if (typeof Tone === "undefined") return;
-  Tone.getDraw().cancel(0); // highlights that were planned but not shown yet
   const transport = Tone.getTransport();
   transport.stop();
   transport.cancel();

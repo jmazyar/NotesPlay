@@ -6,9 +6,10 @@
 //   "G4/q. A4/8"     a "." makes it a dotted note, one and a half times as long
 //   "C4+E4+G4/h"     notes joined with + sound together (a chord)
 //   "R/q"            a rest (silence)
-// Sharps and flats are written on every note (F#4, Bb3): there are no key signatures.
-// time is the time signature ("3/4"); pickup the beats before the first full bar.
-import { parseNote, DURATIONS } from "./music.js";
+// Sharps and flats are written on every note (F#4, Bb3), even when the key signature
+// has them. time is the time signature ("3/4"); pickup the beats before the first full
+// bar; key the key signature by its major key ("D": two sharps).
+import { parseNote, DURATIONS, KEYS } from "./music.js";
 import { timeOf } from "./song.js";
 
 export const SONGS = [
@@ -75,6 +76,73 @@ export const SONGS = [
     ],
   },
   {
+    id: "hot-cross-buns",
+    title: "Hot Cross Buns",
+    by: "Traditional",
+    level: "Beginner",
+    tempo: 100,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "E4/q D4 C4/h E4/q D4 C4/h C4/8 C4 C4 C4 D4 D4 D4 D4 E4/q D4 C4/h",
+      },
+      {
+        clef: "bass",
+        notes: "C3/w C3/w C3/h G2/h G2/h C3/h",
+      },
+    ],
+  },
+  {
+    id: "row-your-boat",
+    title: "Row, Row, Row Your Boat",
+    by: "Traditional",
+    level: "Beginner",
+    tempo: 90,
+    time: "6/8",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "C4/q. C4 C4/q D4/8 E4/q. E4/q D4/8 E4/q F4/8 G4/h. " +
+          "C5/8 C5 C5 G4 G4 G4 E4 E4 E4 C4 C4 C4 G4/q F4/8 E4/q D4/8 C4/h.",
+      },
+    ],
+  },
+  {
+    id: "london-bridge",
+    title: "London Bridge Is Falling Down",
+    by: "Traditional",
+    level: "Beginner",
+    tempo: 110,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "G4/q. A4/8 G4/q F4 E4 F4 G4/h D4/q E4 F4/h E4/q F4 G4/h " +
+          "G4/q. A4/8 G4/q F4 E4 F4 G4/h D4/h G4 E4/q C4/h.",
+      },
+    ],
+  },
+  {
+    id: "old-macdonald",
+    title: "Old MacDonald Had a Farm",
+    by: "Traditional",
+    level: "Beginner",
+    tempo: 120,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "C5/q C5 C5 G4 A4 A4 G4/h E5/q E5 D5 D5 C5/h. G4/q " +
+          "C5 C5 C5 G4 A4 A4 G4/h E5/q E5 D5 D5 C5/w",
+      },
+    ],
+  },
+  {
     id: "ode-to-joy",
     title: "Ode to Joy",
     by: "Ludwig van Beethoven",
@@ -103,6 +171,7 @@ export const SONGS = [
     level: "Easy",
     tempo: 90,
     time: "3/4",
+    key: "G",
     pickup: 1,
     parts: [
       {
@@ -147,18 +216,88 @@ export const SONGS = [
     ],
   },
   {
+    id: "brahms-lullaby",
+    title: "Lullaby (Wiegenlied)",
+    by: "Johannes Brahms",
+    level: "Easy",
+    tempo: 80,
+    time: "3/4",
+    pickup: 1,
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "E4/8 E4 G4/q. E4/8 E4/q G4/h E4/8 G4 C5/q B4/q. A4/8 A4/q G4 D4/8 E4 " +
+          "F4/q D4 D4/8 E4 F4/h D4/8 F4 B4/8 A4 G4/q B4 C5/h",
+      },
+    ],
+  },
+  {
+    id: "silent-night",
+    title: "Silent Night",
+    by: "Franz Xaver Gruber",
+    level: "Easy",
+    tempo: 80,
+    time: "3/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "G4/q. A4/8 G4/q E4/h. G4/q. A4/8 G4/q E4/h. D5/h D5/q B4/h. C5/h C5/q G4/h. " +
+          "A4/h A4/q C5/q. B4/8 A4/q G4/q. A4/8 G4/q E4/h. A4/h A4/q C5/q. B4/8 A4/q G4/q. A4/8 G4/q E4/h. " +
+          "D5/h D5/q F5/q. D5/8 B4/q C5/h. E5/h. C5/q G4 E4 G4/q. F4/8 D4/q C4/h.",
+      },
+    ],
+  },
+  {
+    id: "auld-lang-syne",
+    title: "Auld Lang Syne",
+    by: "Traditional",
+    level: "Easy",
+    tempo: 90,
+    time: "4/4",
+    pickup: 1,
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "G4/q C5/q. C5/8 C5/q E5 D5/q. C5/8 D5/q E5/8 D5 C5/q. C5/8 E5/q G5 A5/h. A5/q " +
+          "G5/q. E5/8 E5/q C5 D5/q. C5/8 D5/q E5/8 D5 C5/q. A4/8 A4/q G4 C5/h.",
+      },
+    ],
+  },
+  {
     id: "minuet-in-g",
     title: "Minuet in G",
     by: "Christian Petzold",
     level: "Intermediate",
     tempo: 110,
     time: "3/4",
+    key: "G",
     parts: [
       {
         clef: "treble",
         notes:
           "D5/q G4/8 A4 B4 C5 D5/q G4 G4 E5/q C5/8 D5 E5 F#5 G5/q G4 G4 " +
           "C5/q D5/8 C5 B4 A4 B4/q C5/8 B4 A4 G4 F#4/q G4/8 A4 B4 G4 A4/h.",
+      },
+    ],
+  },
+  {
+    id: "greensleeves",
+    title: "Greensleeves",
+    by: "Traditional",
+    level: "Intermediate",
+    tempo: 100,
+    time: "3/4",
+    pickup: 1,
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "A4/q C5/h D5/q E5/q. F5/8 E5/q D5/h B4/q G4/q. A4/8 B4/q C5/h A4/q " +
+          "A4/q. G#4/8 A4/q B4/h G#4/q E4/h A4/q C5/h D5/q E5/q. F5/8 E5/q " +
+          "D5/h B4/q G4/q. A4/8 B4/q C5/q. B4/8 A4/q G#4/q. F#4/8 G#4/q A4/h",
       },
     ],
   },
@@ -186,6 +325,7 @@ export const SONGS = [
     level: "Intermediate",
     tempo: 80,
     time: "4/4",
+    key: "D",
     parts: [
       {
         clef: "treble",
@@ -204,6 +344,7 @@ export const SONGS = [
     level: "Advanced",
     tempo: 120,
     time: "4/4",
+    key: "G",
     parts: [
       {
         clef: "treble",
@@ -261,6 +402,7 @@ export const SONGS = [
     level: "Advanced",
     tempo: 90,
     time: "3/4",
+    key: "D",
     parts: [
       {
         clef: "treble",
@@ -279,20 +421,18 @@ export const SONGS = [
 /** Turn one part's text into events: [{ notes: [note, ...], duration }]. */
 export function parseEvents(text) {
   let duration = "q";
-  return text
-    .trim()
-    .split(/\s+/)
-    .map((word) => {
-      const [pitches, length] = word.split("/");
-      if (length) duration = length;
-      if (!DURATIONS[duration]) throw new Error(`Unknown note length "${duration}" in "${word}"`);
-      const notes = pitches === "R" ? [] : pitches.split("+").map((p) => {
-        const note = parseNote(p);
-        delete note.duration; // the length belongs to the event
-        return note;
-      });
-      return { notes, duration };
+  const words = text.trim().split(/\s+/).filter(Boolean); // an empty part (a hand with no notes yet) has none
+  return words.map((word) => {
+    const [pitches, length] = word.split("/");
+    if (length) duration = length;
+    if (!Object.hasOwn(DURATIONS, duration)) throw new Error(`Unknown note length "${duration}" in "${word}"`);
+    const notes = pitches === "R" ? [] : pitches.split("+").map((p) => {
+      const note = parseNote(p);
+      delete note.duration; // the length belongs to the event
+      return note;
     });
+    return { notes, duration };
+  });
 }
 
 /** "3/4" → { beats: 3, unit: 4 }. */
@@ -304,10 +444,14 @@ export function parseTime(text = "4/4") {
 
 /** A song from the list above, as the app's song model (see song.js). */
 export function songFromText(song) {
+  const time = parseTime(song.time);
+  // A shared link can hold anything: only the two clefs, and a pickup shorter than a bar.
+  const pickup = Number(song.pickup);
   return {
-    parts: song.parts.map((part) => ({ clef: part.clef, events: parseEvents(part.notes) })),
-    time: parseTime(song.time),
-    ...(song.pickup && { pickup: song.pickup }),
+    parts: song.parts.map((part) => ({ clef: part.clef === "bass" ? "bass" : "treble", events: parseEvents(part.notes ?? "") })),
+    time,
+    ...(pickup > 0 && pickup < (time.beats * 4) / time.unit && { pickup }),
+    ...(song.key && KEYS[song.key] !== undefined && KEYS[song.key] !== 0 && { key: song.key }),
   };
 }
 
@@ -317,6 +461,7 @@ export function songToText(song) {
   return {
     time: `${beats}/${unit}`,
     ...(song.pickup && { pickup: song.pickup }),
+    ...(song.key && { key: song.key }),
     parts: song.parts.map((part) => {
       let last = null;
       const words = part.events.map((event) => {

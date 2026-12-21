@@ -3,7 +3,7 @@
 // A song has one or more parts (staves) that play at the same time, like the
 // right and left hand of piano music:
 //
-//   song  = { parts: [ part, part, ... ], time, pickup }
+//   song  = { parts: [ part, part, ... ], time, pickup, key }
 //   part  = { clef: "treble" | "bass", events: [ event, event, ... ] }
 //   event = { notes: [ note, ... ], duration: "w" | "h" | "q" | "8" | "16" }
 //           (a "." after the duration makes it dotted: "q." lasts 1½ beats)
@@ -13,8 +13,9 @@
 //
 // time is the time signature, { beats: 3, unit: 4 } for 3/4: three quarter notes in
 // every bar (4/4 when missing). pickup is how many beats come before the first full
-// bar, like the "Hap-py" before "birth-day" (0 when missing).
-import { DURATIONS, toMidi } from "./music.js";
+// bar, like the "Hap-py" before "birth-day" (0 when missing). key is the key signature,
+// by its major key: "D" for two sharps (none, like C major, when missing).
+import { DURATIONS, KEYS, toMidi, transposeKey, spellInKey } from "./music.js";
 
 export const beatsOf = (event) => DURATIONS[event.duration].beats;
 
@@ -46,7 +47,8 @@ export function barStarts(song) {
 export function clicks(song, from, to) {
   const count = countLength(song), bar = barLength(song), pickup = song.pickup || 0;
   const out = [];
-  for (let t = pickup - Math.ceil((pickup - from) / count - 1e-9) * count; t < to - 1e-9; t += count) {
+  // The first click at or after `from`: clicks fall on the pickup plus whole counts.
+  for (let t = pickup - Math.floor((pickup - from) / count + 1e-9) * count; t < to - 1e-9; t += count) {
     const intoBar = (((t - pickup) % bar) + bar) % bar;
     out.push({ time: t, accent: intoBar < 1e-9 || bar - intoBar < 1e-9 });
   }
@@ -116,4 +118,42 @@ export function padParts(parts) {
 /** Sort the notes of a chord from low to high (that is how notation programs want them). */
 export function sortChord(notes) {
   return [...notes].sort((a, b) => toMidi(a) - toMidi(b));
+}
+
+// Every note length, longest first (sorted once: lengthsFor runs for each tied note drawn).
+const LONGEST_FIRST = Object.entries(DURATIONS).sort((a, b) => b[1].beats - a[1].beats);
+
+/**
+ * Note lengths that together last `beats`, longest first (dotted ones too): 3 → ["h."].
+ * A rest of less than a sixteenth that no length can fill is left out.
+ */
+export function lengthsFor(beats) {
+  const out = [];
+  while (beats > 1e-9) {
+    const found = LONGEST_FIRST.find(([, d]) => d.beats <= beats + 1e-9);
+    if (!found) break;
+    out.push(found[0]);
+    beats -= found[1].beats;
+  }
+  return out;
+}
+
+/** The song moved up (or down, when negative) by some half steps, in the new key. */
+export function transposeSong(song, semitones) {
+  const key = transposeKey(song.key ?? "C", semitones);
+  const moved = {
+    ...song,
+    parts: song.parts.map((part) => ({
+      ...part,
+      events: part.events.map((event) => ({
+        ...event,
+        // Whole octaves keep each note's spelling; other steps spell it the new key's way.
+        notes: event.notes.map((note) =>
+          semitones % 12 === 0 ? { ...note, octave: note.octave + semitones / 12 } : spellInKey(toMidi(note) + semitones, key)),
+      })),
+    })),
+  };
+  if (KEYS[key] === 0) delete moved.key;
+  else moved.key = key;
+  return moved;
 }

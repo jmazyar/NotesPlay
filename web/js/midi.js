@@ -1,7 +1,7 @@
 // midi.js — saves a song (see song.js) as a Standard MIDI File, which music programs
 // (MuseScore, GarageBand, …) and keyboards can open. One track per part.
-import { toMidi } from "./music.js";
-import { beatsOf, timeOf } from "./song.js";
+import { toMidi, KEYS } from "./music.js";
+import { beatsOf, timeOf, countLength } from "./song.js";
 
 const TICKS = 480; // per quarter note
 
@@ -11,7 +11,10 @@ export function songToMidi(song, bpm = 100) {
   const tempo = Math.round(60000000 / bpm); // microseconds per quarter note
   const first = [
     ...meta(0x51, [(tempo >> 16) & 255, (tempo >> 8) & 255, tempo & 255]),
-    ...meta(0x58, [beats, Math.log2(unit), 24, 8]), // time signature
+    // Time signature: beats, the unit as a power of 2, MIDI clocks (24 a quarter) per
+    // metronome click (a dotted quarter, 36, in 6/8), and 32nd notes per quarter.
+    ...meta(0x58, [beats, Math.log2(unit), Math.round(24 * countLength(song)), 8]),
+    ...meta(0x59, [(KEYS[song.key] ?? 0) & 255, 0]), // key signature: sharps (or flats, below 0)
     ...meta(0x2f, []), // end of track
   ];
   const tracks = [first, ...song.parts.map((part, channel) => partTrack(part, channel))];

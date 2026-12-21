@@ -170,7 +170,7 @@ export function pitchClass(note) {
  * Spell a MIDI number using a scale's spelling when the note belongs to it
  * (so a black key in F major shows as B♭, not A♯). Otherwise use sharps.
  */
-export function spellMidi(midi, scaleNotes, duration = "q") {
+export function spellMidi(midi, scaleNotes, duration = "q", flats = false) {
   const pc = ((midi % 12) + 12) % 12;
   const match = scaleNotes?.find((n) => pitchClass(n) === pc);
   if (match) {
@@ -179,7 +179,71 @@ export function spellMidi(midi, scaleNotes, duration = "q") {
     base.octave += Math.round((midi - toMidi(base)) / 12);
     return base;
   }
+  if (flats && SHARP_NAMES[pc].length > 1) {
+    // Not in the scale, in a key with flats: B♭ rather than A♯.
+    const up = fromMidi(midi + 1, duration);
+    return { ...up, accidental: "b" };
+  }
   return fromMidi(midi, duration);
+}
+
+// ---------------------------------------------------------------------------
+// Keys and key signatures
+// ---------------------------------------------------------------------------
+// A key signature is written by its major key: "D" has 2 sharps (F♯ C♯), "Bb" 2 flats.
+// (The minor key with the same signature, B minor or G minor, is written the same way.)
+
+/** Sharps (more than 0) or flats (less than 0) of each key. */
+export const KEYS = {
+  C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, "F#": 6, "C#": 7,
+  F: -1, Bb: -2, Eb: -3, Ab: -4, Db: -5, Gb: -6, Cb: -7,
+};
+const SHARP_ORDER = "FCGDAEB";
+const FLAT_ORDER = "BEADGCF";
+
+/** The letters a key signature changes: keyAccidentals("D") → { F: "#", C: "#" }. */
+export function keyAccidentals(key = "C") {
+  const count = KEYS[key] ?? 0;
+  const letters = (count > 0 ? SHARP_ORDER : FLAT_ORDER).slice(0, Math.abs(count));
+  return Object.fromEntries([...letters].map((l) => [l, count > 0 ? "#" : "b"]));
+}
+
+/** The key with this many sharps (+) or flats (−). */
+export function keyWith(count) {
+  return Object.keys(KEYS).find((k) => KEYS[k] === count) ?? "C";
+}
+
+/** "D major / B minor", for menus. */
+export function keyLabel(key) {
+  const minor = majorScaleOf(key)[5];
+  const count = KEYS[key];
+  const marks = count === 0 ? "no ♯ or ♭" : `${Math.abs(count)} ${count > 0 ? "♯" : "♭"}`;
+  return `${prettyName({ letter: key[0], accidental: key.slice(1) }, false)} major / ${prettyName(minor, false)} minor (${marks})`;
+}
+
+/** A note on a white-key step, with the sharp or flat the key gives that letter. */
+export function inKey(note, key) {
+  return { ...note, accidental: keyAccidentals(key)[note.letter] ?? "" };
+}
+
+// The major scale of each key, built once: spellInKey runs for every note of a song moved to a new key.
+const keyScales = new Map();
+const majorScaleOf = (key) => keyScales.get(key) ?? keyScales.set(key, buildScale(key, "major")).get(key);
+
+/** A MIDI number spelled the way the key wants it (no length). */
+export function spellInKey(midi, key = "C") {
+  const note = spellMidi(midi, majorScaleOf(key), "q", (KEYS[key] ?? 0) < 0);
+  delete note.duration;
+  return note;
+}
+
+// The usual name of the major key on each of the 12 notes (the one with fewer ♯ or ♭).
+const KEY_ON = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+/** The key `semitones` higher (or lower, when negative). Octaves keep the key as it is written (C♯ stays C♯). */
+export function transposeKey(key, semitones) {
+  if (semitones % 12 === 0) return key;
+  return KEY_ON[(((pitchClass(parseNote(`${key}4`)) + semitones) % 12) + 12) % 12];
 }
 
 /**

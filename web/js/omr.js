@@ -19,7 +19,7 @@
 // The input is an ImageData-like object { width, height, data } (RGBA bytes),
 // which is what canvas.getContext("2d").getImageData() gives you.
 
-import { noteForStep } from "./music.js";
+import { noteForStep, keyWith } from "./music.js";
 import { toGray, findTilt, rotate, resize, binarize, median, countInk, fillSmallHoles, openRound, widestRow, components } from "./image.js";
 import { padParts } from "./song.js";
 
@@ -140,7 +140,9 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
     for (const head of notes) head.accidental = findAccidental(page, head, s, staff.startX);
     notes.sort((a, b) => a.cx - b.cx || b.cy - a.cy);
     const first = notes[0];
-    const keyEnd = !first ? staff.x1 : first.accidental ? first.x0 - 1.8 * s : first.x0;
+    // (A rest before the first note ends it too: its strokes are no sharps.)
+    const firstRest = Math.min(...rests.map((r) => r.x0));
+    const keyEnd = Math.min(!first ? staff.x1 : first.accidental ? first.x0 - 1.8 * s : first.x0, firstRest + 0.8 * s);
     staff.key = readKeySignature(page, staff, keyEnd);
     for (const head of notes) {
       const base = noteForStep(head.step, staff.clef);
@@ -200,7 +202,11 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
     ? `Found ${count} note${count === 1 ? "" : "s"} on ${staves.length} staff line${staves.length === 1 ? "" : "s"}` +
       (partCount > 1 ? `, played as ${partCount} parts together.` : ".")
     : "Found the staff, but no notes on it.";
-  return { song: { parts }, staves, message, debug: debug ? { w, h, ink, clean, opened, holes, shapes, blobs } : undefined };
+  // The key signature of the first staff becomes the song's (the notes already have its ♯ and ♭).
+  const signature = Object.values(staves[0]?.key ?? {});
+  const sharpsOrFlats = signature.length * (signature[0] === "b" ? -1 : 1);
+  const song = { parts, ...(sharpsOrFlats && { key: keyWith(sharpsOrFlats) }) };
+  return { song, staves, message, debug: debug ? { w, h, ink, clean, opened, holes, shapes, blobs } : undefined };
 }
 
 /** Are two staves joined by a vertical line at their left edge (a piano "system")? */
@@ -663,7 +669,7 @@ function countFlags(page, stem, s) {
  *   natural ♮: one stroke at the top (left) and one at the bottom (right)
  *   flat ♭: one stroke at the top, and the bowl ends at the bottom left
  */
-function classifyAccidental({ img, holes, w, h }, x0, y0, x1, y1, s) {
+function classifyAccidental({ img, holes, w, h }, x0, y0, x1, y1, s, cutLeft = false) {
   x0 = Math.max(0, Math.round(x0)); x1 = Math.min(w - 1, Math.round(x1));
   y0 = Math.max(0, Math.round(y0)); y1 = Math.min(h - 1, Math.round(y1));
   let top = Infinity, bottom = -1, left = Infinity, right = -1, n = 0, holeN = 0;
@@ -676,6 +682,9 @@ function classifyAccidental({ img, holes, w, h }, x0, y0, x1, y1, s) {
       holeN += holes[y * w + x];
     }
   const height = bottom - top + 1, width = right - left + 1;
+  // Cut off by the left side of the box: part of something bigger (the key signature
+  // before a note whose stem is on its left), not an accidental of its own.
+  if (cutLeft && left <= x0) return null;
   if (n < 0.3 * s * s || height < 1.6 * s || height > 3.6 * s || width < 0.4 * s || width > 1.5 * s) return null;
   if (holeN < 0.03 * s * s) return null; // all three signs enclose a small hole
 
@@ -707,7 +716,8 @@ function findAccidental(page, head, s, startX) {
   // Stop before a stem on the left side of the head (stem-down notes),
   // and do not look back into the clef.
   const end = head.stem?.side === "left" ? stemEdges(page, head.stem).left - 3 : head.x0 - 2;
-  const found = classifyAccidental(page, Math.max(startX, end - 1.6 * s), head.cy - 2 * s, end, head.cy + 2 * s, s);
+  const from = end - 1.6 * s;
+  const found = classifyAccidental(page, Math.max(startX, from), head.cy - 2 * s, end, head.cy + 2 * s, s, from > startX);
   if (!found || Math.abs(found.y - head.cy) > 0.6 * s) return null;
   return found.type;
 }

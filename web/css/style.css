@@ -1,7 +1,13 @@
 /* NoteScale Player — styles. Mobile first; wider screens get more room.
    All colours live in the variables below: light grey and white, a light sky
-   blue for buttons, and a warm orange for the selected note. */
+   blue for buttons, and a warm orange for the selected note.
 
+   1. Variables          5. Staff and note editing   9. Image tab and cropping
+   2. Base               6. Piano                    10. Quiz tab
+   3. Layout             7. Tabs and panels           11. Small things (toast, footer)
+   4. Buttons and menus  8. Songs tab                 12. Media queries */
+
+/* ---------- 1. Variables ---------- */
 :root {
   --bg: #eef0f3; /* light grey */
   --card: #ffffff;
@@ -19,15 +25,23 @@
   --root-soft: #fee2e2;
   --scale: #3b82f6;
   --scale-soft: #dbeafe;
-  --edit: #fff7ed;
+  --edit: #fff7ed; /* the bar for changing a selected note */
   --edit-border: #fdd5a8;
   --edit-text: #b45f1b;
+  --tip: #fff8e6; /* the 💡 line that explains an option */
+  --tip-text: #6b4e16;
+  --success: #16803c;
+  --success-soft: #e7f6ec;
+  --danger: #b42318;
+  --danger-soft: #fdecec;
   --paper: #ffffff;
   --header-bg: rgba(255, 255, 255, 0.8);
   --radius: 20px;
+  --radius-md: 14px;
   --radius-sm: 12px;
   --shadow: 0 1px 2px rgba(31, 42, 55, 0.04), 0 12px 32px -18px rgba(31, 42, 55, 0.18);
   --shadow-pill: 0 1px 2px rgba(31, 42, 55, 0.08), 0 2px 8px -2px rgba(31, 42, 55, 0.1);
+  --shadow-pop: 0 10px 30px rgba(15, 23, 42, 0.15);
   --ring: 0 0 0 3px rgba(62, 148, 214, 0.35);
   color-scheme: light;
   font-family: "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -35,6 +49,7 @@
   background: var(--bg);
 }
 
+/* ---------- 2. Base ---------- */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -47,7 +62,28 @@ body {
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
+:focus-visible { outline: none; box-shadow: var(--ring); }
 
+kbd {
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  padding: 0 5px;
+  font: 0.8em ui-monospace, "SF Mono", monospace;
+  background: var(--fill);
+  color: var(--text);
+}
+
+.hint { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 12px 0 0; }
+.hint.first { margin-top: 0; }
+.hint.first + .toolbar { margin-top: 12px; }
+.status { margin: 12px 0 0; font-weight: 600; }
+.status.error { color: #c0705f; }
+
+/* Short labels on phones: "¼" instead of "Quarter" (see the phone media query) */
+.narrow { display: none; }
+
+/* ---------- 3. Layout ---------- */
 /* Header: stays at the top, see-through */
 .app-header {
   position: sticky;
@@ -85,15 +121,14 @@ main {
   box-shadow: var(--shadow);
 }
 
-/* Controls */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
 }
-.toolbar .spacer { flex: 1; }
 
+/* ---------- 4. Buttons, fields and menus ---------- */
 button, .button, select, input[type="number"] {
   font: inherit;
   font-size: 0.93rem;
@@ -116,7 +151,6 @@ button, .button {
 button:hover, .button:hover { background: var(--fill-hover); }
 button:active, .button:active { transform: scale(0.97); }
 button:disabled { opacity: 0.45; cursor: default; background: var(--fill); transform: none; }
-:focus-visible { outline: none; box-shadow: var(--ring); }
 select { cursor: pointer; padding-right: 10px; }
 select:hover, input[type="number"]:hover { background: var(--fill-hover); }
 input[type="number"] { width: 5em; }
@@ -131,77 +165,16 @@ label.button.primary { color: var(--on-accent); }
 .ghost { background: var(--accent-soft); color: var(--accent-strong); }
 .ghost:hover { background: var(--accent); color: var(--on-accent); }
 
-.transport { display: inline-flex; gap: 6px; }
-.transport #play { min-width: 96px; justify-content: center; }
+/* On/off buttons, such as "Dotted" */
+.toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
-.hint { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 12px 0 0; }
-.hint.first { margin-top: 0; }
-.pattern { margin: 14px 0 0; }
-.status { margin: 12px 0 0; font-weight: 600; }
-.status.error { color: #c0705f; }
-kbd {
-  border: 1px solid var(--border);
-  border-bottom-width: 2px;
-  border-radius: 6px;
-  padding: 0 5px;
-  font: 0.8em ui-monospace, "SF Mono", monospace;
-  background: var(--fill);
-  color: var(--text);
-}
-
-/* Staff: drawn on white "paper" */
-.staff {
-  width: 100%;
-  min-height: 150px;
-  margin-top: 14px;
-  overflow: auto;
-  max-height: min(56vh, 520px); /* long songs scroll here, so the piano stays in sight */
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable; /* room for a scrollbar, so the width does not change */
-  background: var(--paper);
-  border-radius: 14px;
-  border: 1px solid var(--border);
-  padding: 6px 0;
-  color: #222;
-}
-.staff svg { display: block; }
-
-/* Length of the notes you write (by tapping the staff or playing the piano) */
-.write-bar { margin-top: 12px; }
-.write-label { font-weight: 600; color: var(--muted); }
-
-/* Editing a selected note */
-.edit-bar {
-  margin-top: 12px;
-  padding: 8px 10px;
-  background: var(--edit);
-  border: 1px solid var(--edit-border);
-  border-radius: 14px;
-  color: var(--edit-text);
-}
-.edit-bar button { min-width: 40px; justify-content: center; }
-.edit-bar > button:not(.primary) { background: #ffffff; color: #262b27; box-shadow: var(--shadow-pill); }
-.edit-bar .segmented { background: #fbe9d6; }
-.edit-bar .segmented button { color: #8a7a74; }
-.edit-bar .segmented button.selected { background: #ffffff; color: var(--edit-text); }
-.edit-bar .primary { color: #ffffff; background: #3e94d6; }
-.edit-bar [data-edit="#"], .edit-bar [data-edit="b"], .edit-bar [data-edit="n"] { font-size: 1.2rem; }
-.note-target { fill: transparent; stroke: none; cursor: pointer; pointer-events: all; }
-#staff .vf-stavenote, #staff .vf-stavenote * { pointer-events: none; } /* taps go to the .note-target boxes */
-#staff .vf-stavenote.playing { fill: var(--accent-strong); } /* the note that sounds now */
-#staff .vf-stavenote.playing path { stroke: var(--accent-strong); }
-.staff-add { cursor: pointer; pointer-events: all; }
-.staff-ghost { pointer-events: none; fill: rgba(43, 123, 187, 0.35); }
-.staff-ghost text { font: 600 11px system-ui, sans-serif; fill: #2b7bbb; }
-.note-target:hover { fill: rgba(62, 148, 214, 0.12); }
-
-/* Segmented controls (tabs, note length): a white pill on a soft track */
+/* Segmented controls (tabs, speed, note length): a white pill on a soft track */
 .tabs, .segmented {
   display: flex;
   gap: 2px;
   padding: 4px;
   background: var(--fill);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
 }
 .segmented { display: inline-flex; }
 .tabs button, .segmented button {
@@ -213,7 +186,6 @@ kbd {
   min-height: 34px;
   padding: 6px 12px;
 }
-.tabs button { min-height: 40px; }
 .tabs button:hover, .segmented button:hover { color: var(--text); background: transparent; }
 .tabs button[aria-selected="true"], .segmented button.selected {
   background: var(--pill);
@@ -222,15 +194,262 @@ kbd {
 }
 .segmented button.selected { color: var(--accent-strong); }
 
-/* On/off buttons, such as "Dotted" */
-.toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.edit-bar .toggle[aria-pressed="true"] { background: #fff; color: var(--edit-text); box-shadow: inset 0 0 0 1.5px var(--edit-text); }
+/* The main bar: Play, Stop, speed, Practice … Undo, Redo, More */
+.transport { display: inline-flex; gap: 6px; }
+.transport #play { min-width: 96px; justify-content: center; }
+.bar-end { display: inline-flex; gap: 10px; margin-left: auto; } /* stays on the right, also when it wraps */
 
+/* Drop-down menus (Practice, More) */
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-items {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 250px;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
+}
+.menu-items button { justify-content: flex-start; background: transparent; }
+.menu-items button:hover { background: var(--fill); }
+.menu-title {
+  margin: 8px 0 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.menu-title:first-child { margin-top: 0; }
+
+/* Practice menu: two big choices, and which hand */
+.practice-items { left: 0; right: auto; width: min(320px, calc(100vw - 32px)); }
+.practice-items > button { flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; padding: 10px 12px; }
+.practice-items small { color: var(--muted); font-weight: 400; }
+.practice-items .segmented { display: flex; }
+
+/* The "More" menu: everything a beginner does not need at first */
+.more-items {
+  width: min(330px, calc(100vw - 32px));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  gap: 6px;
+  padding: 10px 12px;
+}
+.more-items label { display: flex; flex-wrap: wrap; }
+.more-items input[type="number"] { width: 88px; }
+.more-items hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.loop-range { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.loop-range input { width: 64px; }
+.transpose { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.transpose span { grid-column: 1 / -1; }
+.more-items .transpose button { background: var(--fill); padding: 4px 10px; }
+
+/* ---------- 5. Staff and note editing ---------- */
+.staff-card { position: relative; }
+
+/* The staff, drawn on white "paper" */
+.staff {
+  width: 100%;
+  min-height: 150px;
+  margin-top: 14px;
+  overflow: auto;
+  max-height: min(56vh, 520px); /* long songs scroll here, so the piano stays in sight */
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable; /* room for a scrollbar, so the width does not change */
+  background: var(--paper);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  padding: 6px 0;
+  color: #222;
+}
+.staff svg { display: block; }
+.note-target { fill: transparent; stroke: none; cursor: pointer; pointer-events: all; }
+.note-target:hover { fill: rgba(62, 148, 214, 0.12); }
+.note-target.chosen { touch-action: none; cursor: ns-resize; } /* the selected note can be dragged up or down */
+#staff .vf-stavenote, #staff .vf-stavenote * { pointer-events: none; } /* taps go to the .note-target boxes */
+#staff .vf-stavenote.playing { fill: var(--accent-strong); } /* the note that sounds now */
+#staff .vf-stavenote.playing path { stroke: var(--accent-strong); }
+#staff .vf-stavenote.playing .vf-notehead * { fill: var(--accent-strong); } /* also over a coloured note */
+.staff-add { cursor: pointer; pointer-events: all; }
+.staff-ghost { pointer-events: none; fill: rgba(43, 123, 187, 0.35); }
+.staff-ghost text { font: 600 11px system-ui, sans-serif; fill: var(--accent-strong); }
+
+/* The count-in, big over the staff */
+.count {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  font-size: 5rem;
+  font-weight: 800;
+  color: var(--accent-strong);
+  text-shadow: 0 2px 12px rgba(255, 255, 255, 0.9);
+  pointer-events: none;
+}
+
+/* The first visit: three big choices */
+.welcome { margin-top: 14px; padding: 22px 18px; border-radius: var(--radius-md); background: var(--accent-soft); text-align: center; }
+.welcome-title { margin: 0 0 16px; font-size: 1.15rem; font-weight: 700; }
+.welcome-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.welcome-choices button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 18px 12px;
+  white-space: normal;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.welcome-choices button > span { font-size: 2rem; }
+.welcome-choices strong { font-size: 1.05rem; }
+.welcome-choices small { color: var(--muted); font-weight: 400; }
+.welcome-choices button:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+
+/* Length of the notes you write (by tapping the staff or playing the piano) */
+.write-bar { margin-top: 12px; }
+.write-label { font-weight: 600; color: var(--muted); }
+
+/* Changing a selected note */
+.edit-bar {
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: var(--edit);
+  border: 1px solid var(--edit-border);
+  border-radius: var(--radius-md);
+  color: var(--edit-text);
+}
+.edit-bar button { min-width: 40px; justify-content: center; }
+.edit-bar > button:not(.primary) { background: var(--card); color: #262b27; box-shadow: var(--shadow-pill); }
+.edit-bar [data-edit="#"], .edit-bar [data-edit="b"], .edit-bar [data-edit="n"] { font-size: 1.2rem; }
+.edit-bar .segmented { background: #fbe9d6; }
+.edit-bar .segmented button { color: #8a7a74; }
+.edit-bar .segmented button.selected { background: var(--card); color: var(--edit-text); }
+.edit-bar .toggle[aria-pressed="true"] { background: var(--card); color: var(--edit-text); box-shadow: inset 0 0 0 1.5px var(--edit-text); }
+
+/* Messages under the staff: practice progress, and the 💡 line that explains an option */
+.practice-hint {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.practice-hint.done { background: var(--success-soft); color: var(--success); }
+.tip {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--tip);
+  color: var(--tip-text);
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+
+/* ---------- 6. Piano ---------- */
+.piano-card { padding: 12px; overflow-x: auto; }
+.piano-bar { position: sticky; left: 0; display: flex; justify-content: flex-end; margin: -4px 0 6px; }
+.piano-bar button { min-height: 32px; padding: 4px 10px; }
+.piano {
+  position: relative;
+  display: flex;
+  height: 180px;
+  min-width: 720px;
+  user-select: none;
+  touch-action: manipulation;
+}
+/* The keys keep the app's original look: plain white and black keys,
+   light blue for scale notes, light red for the root. */
+.key { margin: 0; padding: 0; min-height: 0; border-radius: 0 0 6px 6px; transition: background 0.08s; box-shadow: none; font-weight: 400; }
+.key:hover { background: inherit; }
+.key:active { transform: none; }
+.key.white {
+  flex: 1;
+  height: 100%;
+  background: white;
+  border: 1px solid #c7cdd8;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+}
+.key.black {
+  flex: none;
+  width: calc(100% / var(--white-keys) * 0.6);
+  height: 62%;
+  margin: 0 calc(100% / var(--white-keys) * -0.3);
+  z-index: 1;
+  background: #1f2937;
+  border: 1px solid #111827;
+}
+.key .label { font-size: 0.7rem; color: #5b6472; pointer-events: none; }
+.key.white.in-scale { background: var(--scale-soft); }
+.key.white.root { background: var(--root-soft); }
+.key.black.in-scale { background: var(--scale); }
+.key.black.root { background: var(--root); }
+.key.white.in-scale .label, .key.white.root .label { color: #111827; font-weight: 600; }
+.key.active.white { background: #93c5fd; }
+.key.active.black { background: #60a5fa; }
+/* Practice: the key to play next, and a wrong key */
+.key.hint { box-shadow: inset 0 0 0 3px var(--accent-strong); }
+.key.white.hint { background: #bfdbfe; }
+.key.wrong.white { background: #fecaca; }
+.key.wrong.black { background: #b91c1c; }
+
+/* Notes coloured by letter: the piano's labels match the staff */
+.piano.coloured .key.white .label { color: #fff; border-radius: 6px; padding: 1px 5px; }
+.piano.coloured .key[data-letter="C"] .label { background: #e03131; }
+.piano.coloured .key[data-letter="D"] .label { background: #e8590c; }
+.piano.coloured .key[data-letter="E"] .label { background: #c99700; }
+.piano.coloured .key[data-letter="F"] .label { background: #2f9e44; }
+.piano.coloured .key[data-letter="G"] .label { background: #0c8599; }
+.piano.coloured .key[data-letter="A"] .label { background: #5f3dc4; }
+.piano.coloured .key[data-letter="B"] .label { background: #c2255c; }
+
+/* Full screen piano: big keys that fill the screen (handy on phones, turned sideways) */
+.piano-card.full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+}
+.piano-card.full .piano { flex: 1; height: auto; min-height: 0; }
+.piano-card.full .key .label { font-size: 1rem; }
+.piano-card.full .piano-bar button { min-height: 40px; font-weight: 600; }
+body:has(.piano-card.full) { overflow: hidden; }
+
+/* ---------- 7. Tabs, panels and settings ---------- */
+.tabs button { min-height: 40px; }
+
+.pattern { margin: 14px 0 0; } /* Scales tab */
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
 .swatch.root { background: var(--root); }
 .swatch.in-scale { background: var(--scale); }
 
-/* Songs */
+.settings summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.settings summary::before { content: "⚙️"; }
+.settings summary::-webkit-details-marker { display: none; }
+.settings[open] summary { margin-bottom: 4px; }
+.settings .toolbar { margin-top: 12px; }
+.midi-status { color: var(--muted); font-size: 0.9rem; }
+#ios-hint { margin: 0; }
+
+/* ---------- 8. Songs tab ---------- */
+.list-title { margin: 18px 0 0; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .song-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
@@ -255,13 +474,30 @@ kbd {
   place-items: center;
   width: 42px;
   height: 42px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   font-size: 1.25rem;
   background: var(--accent-soft);
 }
 .song-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .song-text strong { font-size: 0.96rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
 .song-text small { color: var(--muted); font-weight: 400; }
+
+/* My songs: a card with an Open area and a Delete button */
+.my-song { display: flex; position: relative; padding: 0; }
+.my-song .song-open {
+  flex: 1;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 40px 14px 14px;
+  text-align: left;
+  white-space: normal;
+  background: transparent;
+  border-radius: 16px;
+}
+.my-song .song-delete { position: absolute; top: 6px; right: 6px; padding: 4px 8px; background: transparent; color: var(--muted); }
+.my-song .song-delete:hover { color: var(--danger); background: var(--danger-soft); }
+
+/* Level, "Two hands", and the stars of a song's best play-along */
 .badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .badge {
   font-size: 0.7rem;
@@ -275,109 +511,51 @@ kbd {
 .badge.level-easy { background: #e3f4f1; color: #2f7d6f; }
 .badge.level-intermediate { background: #fdf0dc; color: #a2672a; }
 .badge.level-advanced { background: #f3e8fb; color: #7c4a9e; }
+.badge.score { background: #fff4d6; color: #8a5a00; }
 
-/* Image */
+/* ---------- 9. Image tab and cropping ---------- */
 .samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.samples .hint { margin: 0; }
+.samples .hint { flex-basis: 100%; margin: 0; }
 .sample { padding: 4px 14px 4px 4px; }
-.sample img { width: 56px; height: 36px; object-fit: cover; object-position: left top; border-radius: 8px; background: white; }
+.sample img { flex: none; width: 56px; height: 36px; object-fit: cover; object-position: left top; border-radius: 8px; background: white; }
 .image-view { margin-top: 12px; overflow-x: auto; }
-.image-view canvas { max-width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); }
+.image-view canvas { max-width: 100%; height: auto; border-radius: var(--radius-md); border: 1px solid var(--border); }
 .drop-target { outline: 3px dashed var(--accent); outline-offset: 4px; }
 
-/* Piano */
-.piano-card { padding: 12px; overflow-x: auto; }
-.piano {
-  position: relative;
-  display: flex;
-  height: 180px;
-  min-width: 720px;
-  user-select: none;
-  touch-action: manipulation;
-}
-/* The keys keep the app's original look: plain white and black keys,
-   light blue for scale notes, light red for the root. */
-.key { padding: 0; min-height: 0; border-radius: 0 0 6px 6px; transition: background 0.08s; box-shadow: none; font-weight: 400; }
-.key:hover { background: inherit; }
-.key:active { transform: none; }
-.key.white {
-  flex: 1;
-  height: 100%;
-  background: white;
-  border: 1px solid #c7cdd8;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 6px;
-}
-.key.black {
-  flex: none;
-  width: calc(100% / var(--white-keys) * 0.6);
-  height: 62%;
-  margin: 0 calc(100% / var(--white-keys) * -0.3);
-  z-index: 1;
-  background: #1f2937;
-  border: 1px solid #111827;
-}
-.key .label { font-size: 0.7rem; color: #5b6472; pointer-events: none; }
-.key.white.in-scale { background: #dbeafe; }
-.key.white.root { background: #fee2e2; }
-.key.black.in-scale { background: #3b82f6; }
-.key.black.root { background: #dc2626; }
-.key.white.in-scale .label, .key.white.root .label { color: #111827; font-weight: 600; }
-.key.active.white { background: #93c5fd; }
-.key.active.black { background: #60a5fa; }
+/* Crop and turn a picture before it is read (js/crop.js) */
+.crop { margin-top: 12px; }
+.crop .hint { text-align: center; margin: 8px 0; }
+.crop-stage { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; border: 1px solid var(--border); border-radius: var(--radius-sm); user-select: none; -webkit-user-select: none; }
+.crop-clip { position: relative; overflow: hidden; border-radius: calc(var(--radius-sm) - 1px); }
+.crop-clip canvas { display: block; max-width: 100%; max-height: 60vh; width: auto; height: auto; }
+.crop-shade { position: absolute; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); pointer-events: none; }
+.crop-box { position: absolute; border: 2px solid var(--accent); cursor: move; touch-action: none; }
+.crop-handle { position: absolute; width: 32px; height: 32px; margin: -16px 0 0 -16px; touch-action: none; }
+.crop-handle::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
+.crop-handle[data-edge="nw"] { left: 0; top: 0; cursor: nwse-resize; }
+.crop-handle[data-edge="n"] { left: 50%; top: 0; cursor: ns-resize; }
+.crop-handle[data-edge="ne"] { left: 100%; top: 0; cursor: nesw-resize; }
+.crop-handle[data-edge="e"] { left: 100%; top: 50%; cursor: ew-resize; }
+.crop-handle[data-edge="se"] { left: 100%; top: 100%; cursor: nwse-resize; }
+.crop-handle[data-edge="s"] { left: 50%; top: 100%; cursor: ns-resize; }
+.crop-handle[data-edge="sw"] { left: 0; top: 100%; cursor: nesw-resize; }
+.crop-handle[data-edge="w"] { left: 0; top: 50%; cursor: ew-resize; }
+.crop-handle[data-edge="n"]::after, .crop-handle[data-edge="s"]::after { inset: 12px 4px; border-radius: 4px; }
+.crop-handle[data-edge="e"]::after, .crop-handle[data-edge="w"]::after { inset: 4px 12px; border-radius: 4px; }
+.crop-buttons { justify-content: center; }
+.crop-buttons #crop-left, .crop-buttons #crop-right { min-width: 44px; }
 
-.settings summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
-.settings summary::before { content: "⚙️"; }
-.settings summary::-webkit-details-marker { display: none; }
-.settings[open] summary { margin-bottom: 4px; }
-.settings .toolbar { margin-top: 12px; }
-#ios-hint { margin: 0; }
+/* ---------- 10. Quiz tab: which note is this? ---------- */
+.quiz-score { margin-left: auto; color: var(--muted); font-weight: 600; }
+.quiz-staff { display: flex; justify-content: center; margin-top: 12px; }
+.quiz-staff svg { max-width: 100%; }
+.quiz-letters { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; max-width: 460px; margin: 12px auto 0; }
+.quiz-letters button { justify-content: center; font-size: 1.15rem; font-weight: 700; padding: 12px 0; }
+.quiz-feedback { min-height: 1.5em; margin: 12px 0 0; text-align: center; font-weight: 600; }
+.quiz-feedback.right { color: var(--success); }
+.quiz-feedback.wrong { color: var(--danger); }
 
-footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 12px 16px 32px; line-height: 1.6; }
-footer a { color: var(--accent-strong); text-decoration: none; font-weight: 500; }
-footer a:hover { text-decoration: underline; }
-footer p { margin: 0; }
-
-/* Practice: metronome, loop, practice mode, share */
-.practice-bar { margin-top: 10px; }
-.loop-range { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
-.loop-range input { width: 64px; }
-.practice-hint {
-  margin: 10px 0 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: #e8f3fc;
-  color: var(--accent-strong);
-  font-weight: 600;
-}
-.practice-hint.done { background: #e7f6ec; color: #16803c; }
-.key.hint { box-shadow: inset 0 0 0 3px var(--accent-strong); }
-.key.white.hint { background: #bfdbfe; }
-.key.wrong.white { background: #fecaca; }
-.key.wrong.black { background: #b91c1c; }
-
-.menu { position: relative; }
-.menu summary { list-style: none; cursor: pointer; }
-.menu summary::-webkit-details-marker { display: none; }
-.menu-items {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 250px;
-  padding: 6px;
-  background: #ffffff;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
-}
-.menu-items button { justify-content: flex-start; background: transparent; }
-.menu-items button:hover { background: var(--fill); }
-
+/* ---------- 11. Small things ---------- */
 .toast {
   position: fixed;
   left: 50%;
@@ -392,18 +570,67 @@ footer p { margin: 0; }
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
 }
 
-/* Short labels on phones: "¼" instead of "Quarter" */
-.narrow { display: none; }
+footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 12px 16px 32px; line-height: 1.6; }
+footer p { margin: 0; }
+footer a { color: var(--accent-strong); text-decoration: none; font-weight: 500; }
+footer a:hover { text-decoration: underline; }
 
+/* ---------- 12. Media queries ---------- */
+/* Narrow screens (phones, small tablets): the main bar wraps, so the menus open
+   from the edge of the bar instead of from their button, and stay on screen. */
+@media (max-width: 900px) {
+  .main-bar { position: relative; }
+  .main-bar .menu { position: static; }
+  .main-bar .menu-items { top: auto; margin-top: 6px; }
+  .main-bar .practice-items { left: 0; }
+  .main-bar .more-items { right: 0; }
+}
+
+/* Phones */
 @media (max-width: 600px) {
   .wide { display: none; }
   .narrow { display: inline; }
-  .write-label { display: none; }
+  .tagline { display: none; }
   main { padding: 12px 10px; gap: 12px; }
   .card { padding: 14px; border-radius: 18px; }
-  .tagline { display: none; }
-  .tabs button { padding: 6px 2px; font-size: 0.84rem; gap: 3px; }
+  /* Play and Stop stay in reach while the page scrolls */
+  .main-bar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    gap: 10px 8px;
+    margin: -14px -14px 0;
+    padding: 10px 14px;
+    background: var(--card);
+    border-radius: 18px 18px 0 0;
+  }
+  .bar-end { gap: 8px; }
+  .write-bar, .edit-bar { gap: 8px; }
+  .write-label { display: none; }
   .segmented button { padding: 6px 8px; }
+  .edit-bar { padding: 8px; }
+  .edit-bar > button { padding: 8px 10px; }
+  .tabs button { padding: 6px 2px; font-size: 0.84rem; gap: 3px; }
   .piano { height: 150px; }
   .song-grid { grid-template-columns: 1fr; }
+  .samples .sample { flex: 1 1 calc(50% - 4px); min-width: 0; white-space: normal; text-align: left; }
+}
+
+/* Touch screens: big enough to tap */
+@media (pointer: coarse) {
+  button, .button, select, input[type="number"] { min-height: 44px; }
+  .segmented button { min-height: 40px; }
+}
+
+/* Calm, for those who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Print: only the staff, on white paper */
+@media print {
+  body { background: #fff; }
+  header, footer, .toolbar, .tabs, .piano-card, .welcome, .count, #tip, .hint, .practice-hint, .toast, .card:not(.staff-card) { display: none !important; }
+  .card { box-shadow: none; border: 0; padding: 0; }
+  .staff { max-height: none !important; overflow: visible !important; border: 0; }
 }

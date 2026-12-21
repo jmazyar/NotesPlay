@@ -34,6 +34,7 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
     key.setAttribute("aria-label", `${NAMES[pc]}${octave}`);
     if (!BLACK.has(pc)) {
       key.innerHTML = `<span class="label">${NAMES[pc]}${pc === 0 ? octave : ""}</span>`;
+      key.dataset.letter = NAMES[pc][0]; // for colouring the notes by letter
     }
     key.addEventListener("pointerdown", (event) => {
       if (event.button > 0) return; // only the main mouse button
@@ -94,7 +95,6 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
     onRelease?.(midi);
   }
 
-
   function flash(midi, ms = 250) {
     const key = keys.get(midi);
     if (!key || down.has(midi)) return;
@@ -109,7 +109,7 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
   const letters = new Map(); // letter → midi it started (the octave may change while held)
   window.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    if (event.target.closest("input, select, textarea")) return;
+    if (event.target.closest?.("input, select, textarea")) return;
     const k = event.key.toLowerCase();
     if (event.repeat) {
       if (k in KEYMAP) event.preventDefault();
@@ -137,12 +137,15 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
   window.addEventListener("blur", () => {
     for (const midi of letters.values()) release(midi);
     letters.clear();
-    for (const [id, midi] of pointers) if (midi != null) release(midi);
+    for (const midi of pointers.values()) if (midi != null) release(midi);
     pointers.clear();
   });
 
   return {
     flash,
+    /** A key goes down from elsewhere (a MIDI keyboard): lit and sounding until up(midi). */
+    down: hold,
+    up: release,
     get octave() {
       return baseOctave;
     },
@@ -171,4 +174,58 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
       keys.get(midi)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
     },
   };
+}
+
+/**
+ * Make `button` show the piano `card` full screen, with big keys (handy on phones), and back.
+ * Where the browser cannot (iPhone), the card just covers the page instead.
+ * In full screen the phone turns sideways if it can, and Esc or Back closes it.
+ */
+export function setUpFullScreen(card, button) {
+  let fallback = false; // covering the page ourselves, without the browser's full screen
+  const label = button.innerHTML;
+  const show = (on) => {
+    card.classList.toggle("full", on);
+    button.innerHTML = on ? "✕<span> Close</span>" : label;
+    button.setAttribute("aria-label", on ? "Close full screen piano" : "Full screen piano");
+    if (on) screen.orientation?.lock?.("landscape").catch(() => {});
+    else {
+      try {
+        screen.orientation?.unlock?.(); // some browsers throw when it was never locked
+      } catch {}
+    }
+  };
+  async function open() {
+    const request = card.requestFullscreen || card.webkitRequestFullscreen;
+    try {
+      if (!request) throw new Error("no full screen");
+      await request.call(card);
+      fallback = false;
+    } catch {
+      fallback = true;
+      history.pushState({ pianoFull: true }, ""); // so Back closes it
+    }
+    show(true);
+  }
+  function close() {
+    if (!card.classList.contains("full")) return;
+    if (fallback) {
+      fallback = false;
+      if (history.state?.pianoFull) history.back();
+    } else if (document.fullscreenElement || document.webkitFullscreenElement) {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch(() => {});
+    }
+    show(false);
+  }
+  button.addEventListener("click", () => (card.classList.contains("full") ? close() : open()));
+  // The browser's own way out (Esc, Back, swipe) ends its full screen: tidy up.
+  const left = () => {
+    if (!fallback && !(document.fullscreenElement || document.webkitFullscreenElement)) close();
+  };
+  document.addEventListener("fullscreenchange", left);
+  document.addEventListener("webkitfullscreenchange", left);
+  window.addEventListener("popstate", () => fallback && close());
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && fallback) close();
+  });
 }

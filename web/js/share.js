@@ -33,7 +33,11 @@ export function download(data, name, type = "application/octet-stream") {
 }
 
 // base64 that is safe in a link: "-" and "_" instead of "+" and "/", no "=" at the end.
-const pack = (text) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(text))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// (Bytes are turned into a string one by one: spreading a long song into one call can fail.)
+const pack = (text) => {
+  let binary = "";
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
 const unpack = (code) =>
   new TextDecoder().decode(Uint8Array.from(atob(code.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)));

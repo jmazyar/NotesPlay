@@ -34,8 +34,12 @@ NoteScale Player reads the notes in a photo or picture of sheet music and plays 
 - [Install](#install)
 - [Keyboard: from playing to notes](#keyboard-from-playing-to-notes)
 - [Changing notes](#changing-notes)
+- [Two hands](#two-hands)
+- [The ⋯ More menu](#the--more-menu)
 - [Bars, metronome, loop and practice](#bars-metronome-loop-and-practice)
 - [Sharing and saving](#sharing-and-saving)
+- [Quiz: learn to read notes](#quiz-learn-to-read-notes)
+- [Colours and first steps](#colours-and-first-steps)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Songs](#songs)
 - [Scales](#scales)
@@ -58,15 +62,19 @@ After the first visit the app also opens without internet. To use it without Git
 
 - Click or tap the piano keys. Each note sounds and is written on the staff. The piano sits right under the staff, so you see both while you play.
 - The keys behave like a real piano: a note rings as long as you hold its key down and fades when you let go. Slide across the keys with the mouse button held down to play each one in turn (a glissando). Several fingers can hold a chord on a touch screen.
+- **Chords:** hold a key and press the others while it is down; they are written as one chord. On a USB keyboard, keys struck together make a chord.
 - Or write by tapping the staff: tap an empty spot and a note is added at that height (a faint note head shows which one before you tap). Tap between two notes to put it there.
 - On a computer keyboard, the middle row plays the white keys and the row above it the black keys, like a piano: <kbd>A</kbd> = C, <kbd>W</kbd> = C♯, <kbd>S</kbd> = D, <kbd>E</kbd> = D♯, <kbd>D</kbd> = E, <kbd>F</kbd> = F, and so on up to <kbd>K</kbd> = C one octave up. <kbd>X</kbd> and <kbd>C</kbd> move one octave up or down. Holding a letter holds the note, like a key. (On a German keyboard, <kbd>Z</kbd> works where <kbd>Y</kbd> is on an English one.)
 - **New notes**, right under the staff, sets whether the next notes are whole, half, quarter, eighth or sixteenth notes, whether you play them on the piano or tap them on the staff. **• Dotted** makes them dotted notes (see below). **Rest** adds a silence of that length.
 - Eighth and sixteenth notes within one beat are joined by beams, as in printed music.
 - Untick **Write notes to the staff** to just play.
-- Black keys are named to fit the scale chosen on the **Scales** tab: in F major the key between A and B is B♭, in C major it is A♯.
-- **▶ Play** plays the staff and colours each note as it sounds; **■ Stop** and **Clear** do what they say.
+- **⤢ Full screen** (above the piano) fills the screen with big keys, easier to play on a phone turned sideways. What you play is still written on the staff; **✕ Close**, <kbd>Esc</kbd> or Back returns.
+- Black keys are named to fit the song's key, or else the scale chosen on the **Scales** tab: in F major the key between A and B is B♭, in C major it is A♯.
+- **▶ Play** plays the staff and colours each note as it sounds. With a note selected it becomes **▶ Play from here** and starts at that note. **■ Stop** stops.
+- **🐢 Slow · Medium · Normal** plays at half, three quarters or all of the song's speed: learn a piece slowly, then speed up.
+- Not sure what a button means? Point at it, or tap it: a 💡 line under the staff explains it in a sentence ("Quarter note: 1 beat — the steady beat you tap your foot to").
 - **↶ Undo** and **↷ Redo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>) take back any change: a note, an edit, Clear, a song or a picture loaded onto the staff.
-- The staff and tempo are kept in the browser, so your notes are still there when you come back. **Tempo** is in beats (quarter notes) per minute.
+- The staff and tempo are kept in the browser, so your notes are still there when you come back.
 - Under the staff, **These notes fit** names the scales that contain every note on the staff, most likely first.
 - A long piece scrolls inside the staff, and follows the note that is playing.
 
@@ -92,23 +100,55 @@ Tap or click a note on the staff to select it (it turns orange), then:
 - **Rest** turns it into a silence, **Delete** removes it, **Done** ends editing;
 - a piano key replaces it with the key's note and selects the next note, handy for fixing notes read from a picture.
 
-On a computer keyboard: <kbd>↑</kbd> <kbd>↓</kbd> move the note, <kbd>←</kbd> <kbd>→</kbd> select the previous or next one, <kbd>.</kbd> adds or removes the dot, <kbd>Delete</kbd> removes it and <kbd>Esc</kbd> ends editing.
+**Drag** a note up or down to move it by lines and spaces. With a mouse any note can be dragged; on a touch screen, tap it first, then drag it (so a finger elsewhere still scrolls the staff).
+
+**Several notes at once:** <kbd>Shift</kbd>-click another note, or tap **⇢ Select more**, and every change applies to all selected notes. **📋 Copy** copies them; **📋 Paste** (next to the note lengths) puts them after the selected note, or at the end.
+
+On a computer keyboard: <kbd>↑</kbd> <kbd>↓</kbd> move the note, <kbd>←</kbd> <kbd>→</kbd> select the previous or next one, <kbd>Shift</kbd>+<kbd>→</kbd> selects one more, <kbd>.</kbd> adds or removes the dot, <kbd>Delete</kbd> removes it and <kbd>Esc</kbd> ends editing. <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>X</kbd>, <kbd>V</kbd> copy, cut and paste.
+
+## Two hands
+
+**⋯ More → 🎹 Add a left hand** adds a bass staff under the first one, joined by a brace, for music played with both hands. **Right hand · Left hand**, next to the note lengths, chooses where the piano writes; tapping a staff writes on that staff. **✕ Remove the left hand** takes it away again.
+
+## The ⋯ More menu
+
+Everything a beginner does not need at first is in **⋯ More**:
+
+- **Playing:** the song's speed in beats (quarter notes) a minute, **Metronome**, **Count in** and **Loop** (below).
+- **Staff:** **Note names**, **Clef** (treble or bass), **Time** and **Key**. The key's sharps or flats are written once at the start of each line instead of before every note; a note that leaves the key gets its ♯, ♭ or ♮, which lasts to the end of the bar. Tapping the staff and playing the piano write notes in the key (an F in G major is an F♯).
+- **Move all notes** up or down half a step or an octave (transposing): the tune stays the same, higher or lower, and the key moves along.
+- **Share & save** and **Print** (see below), and **Clear the staff**.
+
+A note longer than what is left of its bar is drawn as two notes joined by a tie, as in printed music.
 
 ## Bars, metronome, loop and practice
 
 - **Time** sets the time signature: 2/4, 3/4, 4/4 or 6/8. The notes are grouped into bars with a bar line after each, and the number of the bar starts each line of music. 3/4 means three quarter notes in every bar, 6/8 six eighth notes, counted as two beats.
 - Songs that begin before the first full bar (a *pickup*, like the "Hap-py" before "**birth**-day") are drawn and counted that way.
-- **Metronome** clicks on every beat while playing, louder on the first beat of each bar. **Count in** clicks one bar before the music starts, so you can come in on time.
+- **Metronome** clicks on every beat while playing, louder on the first beat of each bar. **Count in** clicks one bar before the music starts, and shows the count, 1 2 3 4, big over the staff, so you can come in on time.
 - **Loop** plays again and again until **■ Stop**. Choose the bars to repeat, such as "bars 3 to 4" for a hard spot, and lower the tempo to practise it slowly.
-- **🎯 Practice** waits for you: it lights up the next note on the staff and its key on the piano, and goes on only when you play that key. A wrong key flashes red. It follows the top staff (the right hand), within the loop's bars when Loop is on.
+- **🎯 Practice** offers two ways to practise, for the **right hand**, the **left hand** or **both** when there are two staves (within the loop's bars when Loop is on):
+  - **⏳ Wait for me** lights up the next note on the staff and its key on the piano, and goes on only when you play that key. A wrong key flashes red. No hurry.
+  - **🎵 Play along** plays the music without your part, after a bar of count-in; you play your part in time. Notes played less than a quarter second early or late count. At the end you get a score and up to three stars ⭐⭐⭐; the best score of each song shows on its card in the Songs tab. Try 🐢 Slow first.
 
 ## Sharing and saving
 
-**⤴ Share** offers:
+**⋯ More** offers:
 
 - **Copy a link to these notes**: anyone who opens the link sees the same notes, tempo and time signature. The notes are inside the link itself; nothing is uploaded. On phones the phone's own share sheet opens.
 - **Save as MIDI file**: opens in music programs such as MuseScore or GarageBand, with one track per hand.
+- **💾 Save to My songs**: keeps the notes under a name in this browser. **My songs** appear at the top of the Songs tab; ✕ deletes one.
 - **Save as picture (PNG)**: the staff as an image.
+- **Print**: the staff alone on paper, or as a PDF with the browser's "Save as PDF".
+
+## Quiz: learn to read notes
+
+The **🧠 Quiz** tab shows one note on a staff: which is it? Play it on the piano (any octave counts) or tap its letter. Right answers in a row make a streak. Choose treble or bass clef, and notes on the staff only or also above and below it, on ledger lines.
+
+## Colours and first steps
+
+- **⋯ More → Colour notes** gives every note its own colour, the same on the staff and on the piano's labels (C red, D orange, E yellow, F green, G teal, A indigo, B pink), so beginners find the key quickly.
+- The first visit starts with three big choices: **Play a song**, **Write notes** or **Read a photo**.
 
 ## Keyboard shortcuts
 
@@ -133,11 +173,19 @@ The **Songs** tab has short pieces to start with. Pick one: its notes appear on 
 | Mary Had a Little Lamb | Traditional | ★ Beginner |
 | Frère Jacques | Traditional | ★ Beginner |
 | When the Saints Go Marching In | Traditional | ★ Beginner |
+| Hot Cross Buns (two hands) | Traditional | ★ Beginner |
+| Row, Row, Row Your Boat | Traditional | ★ Beginner |
+| London Bridge Is Falling Down | Traditional | ★ Beginner |
+| Old MacDonald Had a Farm | Traditional | ★ Beginner |
 | Ode to Joy (two hands) | Ludwig van Beethoven | ★★ Easy |
 | Amazing Grace (opening) | Traditional | ★★ Easy |
 | Jingle Bells (chorus) | James Lord Pierpont | ★★ Easy |
 | Happy Birthday to You | Mildred J. Hill | ★★ Easy |
+| Lullaby (Wiegenlied) | Johannes Brahms | ★★ Easy |
+| Silent Night | Franz Xaver Gruber | ★★ Easy |
+| Auld Lang Syne | Traditional | ★★ Easy |
 | Minuet in G | Christian Petzold | ★★★ Intermediate |
+| Greensleeves | Traditional | ★★★ Intermediate |
 | Für Elise (opening) | Ludwig van Beethoven | ★★★ Intermediate |
 | Canon in D (two hands) | Johann Pachelbel | ★★★ Intermediate |
 | Eine kleine Nachtmusik (opening) | Wolfgang Amadeus Mozart | ★★★★ Advanced |
@@ -156,8 +204,15 @@ All of them are in the public domain, and written with their real rhythms, sixte
 
 ## Image: from notes to playing
 
-1. **📷 Take photo** opens the camera on phones and tablets. **🖼️ Choose image** opens a picture file. You can also drop a picture on this part of the page, or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>. **Sample: melody** reads the opening of *Ode to Joy*, and **Sample: piano** the same tune with a left hand, on two staves.
-2. The notes that were found are marked in blue on the picture (rests in a dashed box) and written on the staff. Press **▶ Play** to hear them.
+1. **📷 Take photo** opens the camera on phones and tablets. **🖼️ Choose image** opens a picture file. You can also drop a picture on this part of the page, or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>. Or try a sample picture, each showing something the reader understands:
+   - **Melody**: the opening of *Ode to Joy*;
+   - **Piano, two hands**: the same tune with a left hand, on two staves;
+   - **With rests**: *When the Saints Go Marching In*, with rests and whole notes;
+   - **Key of G, eighths**: Petzold's *Minuet in G*, with a key signature and beamed eighth notes;
+   - **Bass clef**: *Twinkle, Twinkle, Little Star* in the bass clef;
+   - **Phone photo**: *Frère Jacques*, tilted, a little blurred and unevenly lit, like a real photo.
+2. Your own picture is shown first with a blue frame. Drag its corners or edges (with the mouse or a finger) to keep only the notes you want, leaving out titles, words or other staves; drag the middle to move it. **⟲** and **⟳** turn the picture a quarter turn, for a photo taken sideways. Then press **✓ Read these notes**, or **Read all** for the whole picture. The samples are read at once.
+3. The notes that were found are marked in blue on the picture (rests in a dashed box) and written on the staff. Press **▶ Play** to hear them.
 
 The picture is read on your device and never uploaded. What is recognised:
 
@@ -179,7 +234,7 @@ It works best with printed music that is sharp, straight and evenly lit, photogr
 
 - **Sound:** a recorded grand piano (the default), or a simple synthesizer that needs no download.
 - **Reference A4 tuning:** the frequency of the A above middle C, 440 Hz by default. Every other note follows from it: f = A4 × 2^(n/12), where n is the number of half steps from A4.
-- **Note names** under the staff can be switched off, and **Clef** shows the staff in treble or bass clef.
+- **🎹 Use a MIDI keyboard:** play the app from a real keyboard plugged in by USB (Chrome, Edge, Firefox; not Safari). It is connected again by itself next time.
 
 No sound on an iPhone or iPad? Turn off the silent switch on the side of the device. Newer iOS versions play anyway, older ones follow the switch.
 
@@ -191,12 +246,25 @@ The whole app is in the [web](web/) folder. It is plain HTML, CSS and JavaScript
 | --- | --- |
 | [web/index.html](web/index.html) | The page: buttons, tabs, staff and piano |
 | [web/css/style.css](web/css/style.css) | How it looks, for phones and larger screens |
-| [web/js/main.js](web/js/main.js) | Connects the page to the code below |
+| [web/js/main.js](web/js/main.js) | Starts the app: sets up each part of the page below, in order |
+| [web/js/app.js](web/js/app.js) | What every part of the page shares: the state, toasts, small helpers |
+| [web/js/sheet.js](web/js/sheet.js) | The staff: drawing it, putting a song on it, undo and redo, keeping it in the browser, the staff options |
+| [web/js/editing.js](web/js/editing.js) | Selecting and changing notes: the edit bar, dragging, copy and paste, keyboard shortcuts |
+| [web/js/playback.js](web/js/playback.js) | Play and Stop, the speed, the count-in and the loop's bars |
+| [web/js/practice.js](web/js/practice.js) | 🎯 Practice: Wait for me, and Play along with its score |
+| [web/js/keyboard.js](web/js/keyboard.js) | Playing the piano writes notes and chords; note lengths and rests; USB keyboards |
+| [web/js/tabs.js](web/js/tabs.js) | The tab bar, and the Scales and Quiz tabs |
+| [web/js/songs-tab.js](web/js/songs-tab.js) | The Songs tab: sample songs, My songs and best scores |
+| [web/js/image-tab.js](web/js/image-tab.js) | The Image tab: choosing, cropping and reading a picture |
+| [web/js/sharing.js](web/js/sharing.js) | Links that carry the notes (both ways), printing, MIDI and picture downloads |
+| [web/js/settings.js](web/js/settings.js) | Sound and tuning, the install button, offline support |
 | [web/js/music.js](web/js/music.js) | Music theory: notes, frequencies, scales, scale spelling and detection |
 | [web/js/song.js](web/js/song.js) | The notes on the staff: parts, notes, chords and rests, bars, and when each one sounds |
 | [web/js/midi.js](web/js/midi.js) | Saves the notes as a MIDI file |
 | [web/js/share.js](web/js/share.js) | Links that carry the notes, and downloads |
 | [web/js/songs.js](web/js/songs.js) | The sample songs of the Songs tab |
+| [web/js/hints.js](web/js/hints.js) | The 💡 hints: what each button and option means |
+| [web/js/midi-input.js](web/js/midi-input.js) | Playing from a USB keyboard (Web MIDI) |
 | [web/js/audio.js](web/js/audio.js) | Sound, with Tone.js and recorded piano notes; the metronome and loops |
 | [web/js/staff.js](web/js/staff.js) | Draws notes on the staff, with VexFlow |
 | [web/js/piano.js](web/js/piano.js) | The on-screen piano and the computer keyboard |
