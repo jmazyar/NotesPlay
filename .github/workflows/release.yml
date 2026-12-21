@@ -35,7 +35,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REQUESTED_TAG: ${{ inputs.tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
+          # GitHub Pages only accepts the default branch, so stop before anything is released.
+          if [[ "$GITHUB_REF_NAME" != "$DEFAULT_BRANCH" ]]; then
+            echo "::error::Run Publish from the $DEFAULT_BRANCH branch."
+            exit 1
+          fi
           tag="${REQUESTED_TAG// /}"
           if [[ -z "$tag" ]]; then
             # Next patch version after the newest release, or v0.0.1 for the first one.

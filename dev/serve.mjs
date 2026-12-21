@@ -5,7 +5,7 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("../web/", import.meta.url));
 const types = {
@@ -39,7 +39,7 @@ export function startServer(port = 8000) {
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve(server)));
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.argv[2]) || 8000;
   await startServer(port);
   console.log(`NoteScale Player: http://localhost:${port}  (Ctrl+C to stop)`);

@@ -18,6 +18,9 @@ const KEYMAP = {
 export function createPiano(element, { from = 48, to = 84, onPress }) {
   element.innerHTML = "";
   element.classList.add("piano");
+  let whiteKeys = 0;
+  for (let midi = from; midi <= to; midi++) if (!BLACK.has(midi % 12)) whiteKeys++;
+  element.style.setProperty("--white-keys", whiteKeys); // used by the CSS for black key size
   const keys = new Map();
 
   for (let midi = from; midi <= to; midi++) {

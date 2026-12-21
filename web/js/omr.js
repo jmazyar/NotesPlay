@@ -31,23 +31,27 @@ const TARGET_SPACING = 20; // pixels between staff lines after resizing
  */
 export function recognize(image, { clef = "auto", debug = false } = {}) {
   let gray = toGray(image);
-  const angle = findTilt(binarize(gray, image.width, image.height), image.width, image.height);
-  if (angle !== 0) gray = rotate(gray, image.width, image.height, angle);
-  const first = groupIntoStaves(findStaffLines(binarize(gray, image.width, image.height), image.width, image.height));
+  let ink = binarize(gray, image.width, image.height);
+  const angle = findTilt(ink, image.width, image.height);
+  if (angle !== 0) {
+    gray = rotate(gray, image.width, image.height, angle);
+    ink = binarize(gray, image.width, image.height);
+  }
+  const first = groupIntoStaves(findStaffLines(ink, image.width, image.height));
   let scale = 1;
   if (first.length) {
     const spacing = median(first.map((s) => s.spacing));
     if (Math.abs(spacing - TARGET_SPACING) > 3) scale = TARGET_SPACING / spacing;
   }
-  const picture = scale === 1 ? { gray, width: image.width, height: image.height } : resize(gray, image.width, image.height, scale);
+  const picture = scale === 1 ? { gray, ink, width: image.width, height: image.height } : resize(gray, image.width, image.height, scale);
   const result = recognizeGray(picture, clef, debug);
   result.scale = picture.width / image.width;
   result.angle = angle; // degrees the picture was turned to straighten it
   return result;
 }
 
-function recognizeGray({ gray, width: w, height: h }, clef, debug) {
-  const ink = binarize(gray, w, h);
+function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug) {
+  const ink = knownInk ?? binarize(gray, w, h);
 
   // --- 2. staff lines -------------------------------------------------------
   const staves = groupIntoStaves(findStaffLines(ink, w, h));

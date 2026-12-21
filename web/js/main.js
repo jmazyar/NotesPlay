@@ -141,6 +141,8 @@ $("#scale-write").addEventListener("click", () => {
 });
 $("#scale-play").addEventListener("click", () => {
   const events = currentScale().map((n) => [n]);
+  state.highlight = -1; // a running "Play" of the staff is stopped by this
+  render();
   playSequence(events, {
     bpm: Number($("#tempo").value) || 100,
     onStep: (i) => piano.flash(toMidi(events[i][0]), 300),
@@ -190,8 +192,9 @@ function loadImage(source) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = typeof source === "string" ? source : URL.createObjectURL(source);
-    img.onload = () => resolve(img);
-    img.onerror = reject;
+    const done = () => typeof source !== "string" && URL.revokeObjectURL(url); // free the memory
+    img.onload = () => { done(); resolve(img); };
+    img.onerror = (e) => { done(); reject(e); };
     img.src = url;
   });
 }

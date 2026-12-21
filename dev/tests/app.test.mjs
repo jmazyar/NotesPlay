@@ -96,6 +96,18 @@ test("play highlights each note and finishes", async () => {
   await page.close();
 });
 
+test("playing a scale stops the staff playback and its highlight", async () => {
+  await openApp();
+  await page.click('[data-tab="scales"]');
+  await page.fill("#tempo", "60");
+  await page.click("#scale-write");
+  await page.click("#play");
+  await page.waitForFunction(() => nsp.state.highlight >= 1);
+  await page.click("#scale-play");
+  assert.equal(await page.evaluate(() => nsp.state.highlight), -1);
+  await page.close();
+});
+
 test("the sample image is read into notes", async () => {
   await openApp();
   await page.click('[data-tab="image"]');

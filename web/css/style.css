@@ -134,9 +134,9 @@ kbd {
 }
 .key.black {
   flex: none;
-  width: calc(100% / 22 * 0.6);
+  width: calc(100% / var(--white-keys) * 0.6);
   height: 62%;
-  margin: 0 calc(100% / 22 * -0.3);
+  margin: 0 calc(100% / var(--white-keys) * -0.3);
   z-index: 1;
   background: #1f2937;
   border: 1px solid #111827;

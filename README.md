@@ -81,6 +81,7 @@ It works best with printed music that is sharp, straight and evenly lit, photogr
 
 - In blurry photos, sharps and flats, and the thin outline of whole notes, can be missed.
 - Whole notes stacked tightly in a chord can lose a note.
+- Staves are read one after the other, so piano music with two staves played together plays the right hand first, then the left.
 - Rests, dots, ties, time signatures and lyrics are ignored, and sixteenth notes are read as eighth notes.
 - Handwritten music is not supported.
 
