@@ -7,6 +7,7 @@ NoteScale Player reads the notes in a photo or picture of sheet music and plays 
 [![Installable web app](https://img.shields.io/badge/installable-PWA-5A0FC8?logo=pwa&logoColor=white)](https://web.dev/explore/progressive-web-apps)
 [![Notation by VexFlow](https://img.shields.io/badge/notation-VexFlow-2563EB)](https://www.vexflow.com/)
 [![Sound by Tone.js](https://img.shields.io/badge/sound-Tone.js-F734D7)](https://tonejs.github.io/)
+[![MIT License](https://img.shields.io/github/license/jmazyar/NoteScale-Player?color=green)](LICENSE)
 
 <p align="center">
   <a href="https://jmazyar.github.io/NoteScale-Player/"><img alt="Open in your browser" src="https://img.shields.io/badge/Open%20in%20your%20browser-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
@@ -35,9 +36,7 @@ NoteScale Player reads the notes in a photo or picture of sheet music and plays 
 - [Image: from notes to playing](#image-from-notes-to-playing)
 - [Settings](#settings)
 - [How it works](#how-it-works)
-- [Developing](#developing)
-- [Publishing a release](#publishing-a-release)
-- [Credits](#credits)
+- [License](#license)
 
 ## Install
 
@@ -115,39 +114,6 @@ The recognizer in [omr.js](web/js/omr.js) uses no machine learning, only a few i
 4. Remove everything thin, such as stems, ledger lines, sharps and text, with a round brush. What stays is note heads.
 5. The height of each note head on the staff gives its pitch. Hollow or filled, stem, and flag give its length. A sharp, flat or natural just before it, or the key signature, changes it.
 
-## Developing
+## License
 
-Any static web server can serve the app. With [Node.js](https://nodejs.org/) installed:
-
-```sh
-node dev/serve.mjs          # then open http://localhost:8000
-```
-
-Or, with Python: `cd web && python3 -m http.server`.
-
-The tests open the app in Chromium, play the piano, write scales, read the sample picture, check that the app works offline, and draw scores with VexFlow to check that the recognizer reads them back correctly:
-
-```sh
-cd dev
-npm install
-npx playwright install chromium     # once; on Linux, add --with-deps
-npm test                            # all tests
-npm run screenshots                 # update the README screenshots in docs/screenshots
-npm run assets                      # redraw the PNG icons and the sample picture
-node tools/read-image.mjs my-music.png   # print the notes found in a PNG file
-```
-
-## Publishing a release
-
-Releases are made by the **Build/Release** workflow, started by hand from the repository's **Actions** tab:
-
-- **Tag:** the version, such as `v0.2.0`. Leave it empty for the next patch version (`v0.0.1` for the first release).
-- **Publish release** runs the tests, writes the version into the app, creates a GitHub release with the offline ZIP, and deploys the app to GitHub Pages. **Build only** runs the tests and keeps the site files as a download of the workflow run.
-- **Update README screenshots** takes new screenshots and commits them when the tests pass.
-
-GitHub Pages needs to be switched on once, under **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-
-## Credits
-
-- Music notation drawn with [VexFlow](https://github.com/vexflow/vexflow) (MIT License), and sound made with [Tone.js](https://github.com/Tonejs/Tone.js) (MIT License). Their license files are in [web/vendor](web/vendor).
-- The sample melody is the *Ode to Joy* theme by Ludwig van Beethoven, which is in the public domain.
+NoteScale Player is free and open source under the [MIT License](LICENSE).

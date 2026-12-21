@@ -1,6 +1,7 @@
 {
   "name": "notescale-player-dev",
   "private": true,
+  "license": "MIT",
   "description": "Tools for developing NoteScale Player. The app itself (in ../web) needs no build step.",
   "type": "module",
   "scripts": {
