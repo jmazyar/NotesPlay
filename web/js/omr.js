@@ -19,15 +19,18 @@
 // which is what canvas.getContext("2d").getImageData() gives you.
 
 import { LETTERS } from "./music.js";
+import { padParts } from "./song.js";
 
 const TARGET_SPACING = 20; // pixels between staff lines after resizing
 
 /**
  * Find the notes in an image.
  * options.clef: "auto", "treble" or "bass"
- * Returns { events, staves, message, scale }
- *   events: array of chords (each an array of notes), in reading order
- *   staves: what was found, to draw on the picture (positions are multiplied by `scale`)
+ * Returns { song, staves, message, scale, angle }
+ *   song:   the notes found, as a song (see song.js). Staves joined by a line at
+ *           their left edge (like piano music) are parts that play together.
+ *   staves: what was found, to draw on the picture (positions are multiplied by
+ *           `scale`, after turning the picture by `angle` degrees)
  */
 export function recognize(image, { clef = "auto", debug = false } = {}) {
   let gray = toGray(image);
@@ -56,7 +59,7 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
   // --- 2. staff lines -------------------------------------------------------
   const staves = groupIntoStaves(findStaffLines(ink, w, h));
   if (staves.length === 0) {
-    return { events: [], staves: [], message: "No staff found. Try a sharper, straighter picture that shows all 5 staff lines." };
+    return { song: { parts: [] }, staves: [], message: "No staff found. Try a sharper, straighter picture that shows all 5 staff lines." };
   }
   const spacing = median(staves.map((s) => s.spacing));
 
@@ -79,7 +82,6 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
   const page = { img: clean, holes, opened, w, h };
   const shapes = components(clean, w, h); // whole symbols: clefs, accidentals
   const blobs = components(opened, w, h); // fat parts: note heads
-  const events = [];
 
   for (const staff of staves) {
     const s = staff.spacing;
@@ -137,21 +139,57 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
 
     // Heads at (almost) the same x are played together as a chord.
     staff.heads = notes;
+    staff.events = [];
     let chord = null;
     for (const head of notes) {
       if (chord && Math.abs(head.cx - chord.cx) < 0.6 * s) {
-        chord.notes.push(head.note);
+        chord.event.notes.push(head.note);
       } else {
-        chord = { cx: head.cx, notes: [head.note] };
-        events.push(chord.notes);
+        chord = { cx: head.cx, event: { notes: [head.note], duration: head.duration } };
+        staff.events.push(chord.event);
       }
     }
   }
 
-  const message = events.length
-    ? `Found ${events.length} note${events.length === 1 ? "" : "s"} on ${staves.length} staff line${staves.length === 1 ? "" : "s"}.`
+  // --- 7. staves played together ---------------------------------------------
+  // Staves joined by a line at their left edge form one "system" (like the two
+  // hands of piano music). The 1st staff of every system is part 1, and so on.
+  const systems = [];
+  staves.forEach((staff, i) => {
+    if (i > 0 && joined(ink, w, staves[i - 1], staff)) systems.at(-1).push(staff);
+    else systems.push([staff]);
+  });
+  const partCount = Math.max(...systems.map((sys) => sys.length));
+  const parts = Array.from({ length: partCount }, (_, p) => ({
+    clef: systems.find((sys) => sys[p])?.[p].clef ?? "treble",
+    events: [],
+  }));
+  for (const system of systems) {
+    padParts(parts); // every system starts at the same time in all parts
+    parts.forEach((part, p) => part.events.push(...(system[p]?.events ?? [])));
+  }
+  padParts(parts);
+  // Rests only at the very end are not needed.
+  for (const part of parts) while (part.events.length && part.events.at(-1).notes.length === 0) part.events.pop();
+
+  const count = staves.reduce((n, st) => n + st.events.length, 0);
+  const message = count
+    ? `Found ${count} note${count === 1 ? "" : "s"} on ${staves.length} staff line${staves.length === 1 ? "" : "s"}` +
+      (partCount > 1 ? `, played as ${partCount} parts together.` : ".")
     : "Found the staff, but no notes on it.";
-  return { events, staves, message, debug: debug ? { w, h, ink, clean, opened, holes, shapes, blobs } : undefined };
+  return { song: { parts }, staves, message, debug: debug ? { w, h, ink, clean, opened, holes, shapes, blobs } : undefined };
+}
+
+/** Are two staves joined by a vertical line at their left edge (a piano "system")? */
+function joined(ink, w, upper, lower) {
+  const x0 = Math.min(upper.x0, lower.x0);
+  const y0 = Math.round(upper.bottom), y1 = Math.round(lower.top);
+  for (let x = Math.max(0, x0 - 2); x <= x0 + 3; x++) {
+    let n = 0;
+    for (let y = y0; y <= y1; y++) n += ink[y * w + x];
+    if (n >= 0.95 * (y1 - y0 + 1)) return true;
+  }
+  return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -544,16 +582,23 @@ function hasLedgerAt({ img, w, h }, staff, ledgerY, cx, headWidth) {
   return false;
 }
 
-/** Hollow heads (half and whole notes) had a hole in their middle that step 4 filled. */
+/**
+ * Hollow heads (half and whole notes) had a hole in their middle that step 3 filled.
+ * A ledger line through the head splits the hole in two, above and below the
+ * line, so a taller window is checked when the middle has no hole.
+ */
 function isHollow({ holes, w, h }, head, s) {
-  let n = 0, total = 0;
-  for (let y = Math.round(head.cy - 0.15 * s); y <= Math.round(head.cy + 0.15 * s); y++)
-    for (let x = Math.round(head.cx - 0.25 * s); x <= Math.round(head.cx + 0.25 * s); x++) {
-      if (x < 0 || y < 0 || x >= w || y >= h) continue;
-      n += holes[y * w + x];
-      total++;
-    }
-  return n > 0.2 * total;
+  const share = (dy, dx) => {
+    let n = 0, total = 0;
+    for (let y = Math.round(head.cy - dy * s); y <= Math.round(head.cy + dy * s); y++)
+      for (let x = Math.round(head.cx - dx * s); x <= Math.round(head.cx + dx * s); x++) {
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        n += holes[y * w + x];
+        total++;
+      }
+    return n / total;
+  };
+  return share(0.15, 0.25) > 0.2 || share(0.35, 0.35) > 0.1;
 }
 
 /**

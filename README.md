@@ -15,15 +15,16 @@ NoteScale Player reads the notes in a photo or picture of sheet music and plays 
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop.png" height="360" alt="The D major scale on the staff, with its notes marked on the piano">
-  <img src="docs/screenshots/phone.png" height="360" alt="The A minor pentatonic scale on a phone">
+  <img src="dev/screenshots/desktop.png" height="360" alt="The D major scale on the staff, with its notes marked on the piano">
+  <img src="dev/screenshots/phone.png" height="360" alt="The A minor pentatonic scale on a phone">
 </p>
 
 <details>
 <summary>More screenshots</summary>
 
 <p align="center">
-  <img src="docs/screenshots/image.png" width="720" alt="Notes read from a picture of sheet music, marked in blue">
+  <img src="dev/screenshots/songs.png" width="720" alt="Canon in D on two staves, with the list of sample songs">
+  <img src="dev/screenshots/image.png" width="720" alt="Notes read from a picture of sheet music, marked in blue">
 </p>
 
 </details>
@@ -32,6 +33,8 @@ NoteScale Player reads the notes in a photo or picture of sheet music and plays 
 
 - [Install](#install)
 - [Keyboard: from playing to notes](#keyboard-from-playing-to-notes)
+- [Changing notes](#changing-notes)
+- [Songs](#songs)
 - [Scales](#scales)
 - [Image: from notes to playing](#image-from-notes-to-playing)
 - [Settings](#settings)
@@ -52,11 +55,40 @@ After the first visit the app also opens without internet. To use it without Git
 
 - Click or tap the piano keys. Each note sounds and is written on the staff.
 - On a computer keyboard, the middle row plays the white keys and the row above it the black keys, like a piano: <kbd>A</kbd> = C, <kbd>W</kbd> = C♯, <kbd>S</kbd> = D, <kbd>E</kbd> = D♯, <kbd>D</kbd> = E, <kbd>F</kbd> = F, and so on up to <kbd>K</kbd> = C one octave up. <kbd>X</kbd> and <kbd>C</kbd> move one octave up or down. (On a German keyboard, <kbd>Z</kbd> works where <kbd>Y</kbd> is on an English one.)
-- **Note length** sets whether the next notes are whole, half, quarter or eighth notes.
+- **Note length** sets whether the next notes are whole, half, quarter or eighth notes. **Rest** adds a silence of that length.
 - Untick **Write notes to the staff** to just play.
 - Black keys are named to fit the scale chosen on the **Scales** tab: in F major the key between A and B is B♭, in C major it is A♯.
 - **▶ Play** plays the staff and colours each note as it sounds; **■ Stop**, **↶ Undo** and **Clear** do what they say. **Tempo** is in beats (quarter notes) per minute.
 - Under the staff, **These notes fit** names the scales that contain every note on the staff, most likely first.
+
+## Changing notes
+
+Tap or click a note on the staff to select it (it turns orange), then:
+
+- **▲ ▼** move it one step up or down the staff, **♯ ♭ ♮** change its accidental, **1 ½ ¼ ⅛** its length;
+- **Rest** turns it into a silence, **Delete** removes it, **Done** ends editing;
+- a piano key replaces it with the key's note and selects the next note, handy for fixing notes read from a picture.
+
+On a computer keyboard: <kbd>↑</kbd> <kbd>↓</kbd> move the note, <kbd>←</kbd> <kbd>→</kbd> select the previous or next one, <kbd>Delete</kbd> removes it and <kbd>Esc</kbd> ends editing.
+
+## Songs
+
+The **Songs** tab has short pieces to start with. Pick one: its notes appear on the staff, the tempo is set, and it plays. Then change notes, slow it down, or play along on the piano.
+
+| Song | By | Level |
+| --- | --- | --- |
+| Twinkle, Twinkle, Little Star | Traditional | ★ Beginner |
+| Mary Had a Little Lamb | Traditional | ★ Beginner |
+| Frère Jacques | Traditional | ★ Beginner |
+| When the Saints Go Marching In | Traditional | ★ Beginner |
+| Ode to Joy (two hands) | Ludwig van Beethoven | ★★ Easy |
+| Jingle Bells (chorus) | James Lord Pierpont | ★★ Easy |
+| Happy Birthday to You | Mildred J. Hill | ★★ Easy |
+| Minuet in G | Christian Petzold | ★★★ Intermediate |
+| Für Elise (opening) | Ludwig van Beethoven | ★★★ Intermediate |
+| Canon in D (two hands) | Johann Pachelbel | ★★★ Intermediate |
+
+All of them are in the public domain. Dotted notes are not supported yet, so a few rhythms are simplified. To add a song, write its notes in [web/js/songs.js](web/js/songs.js); the format is explained at the top of the file.
 
 ## Scales
 
@@ -67,12 +99,13 @@ After the first visit the app also opens without internet. To use it without Git
 
 ## Image: from notes to playing
 
-1. **📷 Take photo** opens the camera on phones and tablets. **🖼️ Choose image** opens a picture file. You can also drop a picture on this part of the page, or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>. **Try a sample** reads the opening of *Ode to Joy*.
+1. **📷 Take photo** opens the camera on phones and tablets. **🖼️ Choose image** opens a picture file. You can also drop a picture on this part of the page, or paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>. **Sample: melody** reads the opening of *Ode to Joy*, and **Sample: piano** the same tune with a left hand, on two staves.
 2. The notes that were found are marked in blue on the picture and written on the staff. Press **▶ Play** to hear them.
 
 The picture is read on your device and never uploaded. What is recognised:
 
 - treble and bass clefs (or choose one under **Clef in image**), any number of staves;
+- piano music: staves joined by a line at their left edge are played together and shown as a grand staff, one staff above the other;
 - note heads on the staff and on ledger lines, single notes and chords;
 - whole, half, quarter and eighth notes (with flags or beams);
 - sharps, flats and naturals before notes, and key signatures.
@@ -81,14 +114,17 @@ It works best with printed music that is sharp, straight and evenly lit, photogr
 
 - In blurry photos, sharps and flats, and the thin outline of whole notes, can be missed.
 - Whole notes stacked tightly in a chord can lose a note.
-- Staves are read one after the other, so piano music with two staves played together plays the right hand first, then the left.
-- Rests, dots, ties, time signatures and lyrics are ignored, and sixteenth notes are read as eighth notes.
+- Rests in the picture, dots, ties, time signatures and lyrics are ignored, and sixteenth notes are read as eighth notes.
 - Handwritten music is not supported.
 
 ## Settings
 
+- **Sound:** a recorded grand piano (the default), or a simple synthesizer that needs no download.
 - **Reference A4 tuning:** the frequency of the A above middle C, 440 Hz by default. Every other note follows from it: f = A4 × 2^(n/12), where n is the number of half steps from A4.
+- **Light or dark:** the app follows the light or dark setting of your device. The staff always stays white, like paper.
 - **Note names** under the staff can be switched off, and **Clef** shows the staff in treble or bass clef.
+
+No sound on an iPhone or iPad? Turn off the silent switch on the side of the device. Newer iOS versions play anyway, older ones follow the switch.
 
 ## How it works
 
@@ -100,12 +136,16 @@ The whole app is in the [web](web/) folder. It is plain HTML, CSS and JavaScript
 | [web/css/style.css](web/css/style.css) | How it looks, for phones and larger screens |
 | [web/js/main.js](web/js/main.js) | Connects the page to the code below |
 | [web/js/music.js](web/js/music.js) | Music theory: notes, frequencies, scales, scale spelling and detection |
-| [web/js/audio.js](web/js/audio.js) | Sound, with Tone.js |
+| [web/js/song.js](web/js/song.js) | The notes on the staff: parts, notes, chords and rests, and when each one sounds |
+| [web/js/songs.js](web/js/songs.js) | The sample songs of the Songs tab |
+| [web/js/audio.js](web/js/audio.js) | Sound, with Tone.js and recorded piano notes |
 | [web/js/staff.js](web/js/staff.js) | Draws notes on the staff, with VexFlow |
 | [web/js/piano.js](web/js/piano.js) | The on-screen piano and the computer keyboard |
 | [web/js/omr.js](web/js/omr.js) | Optical music recognition: finds notes in a picture |
+| [web/js/omr-worker.js](web/js/omr-worker.js) | Runs omr.js in the background, so the page does not freeze |
 | [web/sw.js](web/sw.js), [web/manifest.webmanifest](web/manifest.webmanifest) | Make the site installable and usable offline (a PWA) |
 | [web/vendor](web/vendor) | Copies of VexFlow and Tone.js, so the app also works offline |
+| [web/sounds/piano](web/sounds/piano) | Piano recordings, one every three half steps; the notes in between are tuned from them |
 
 The recognizer in [omr.js](web/js/omr.js) uses no machine learning, only a few image-processing steps that are explained in the file:
 
@@ -114,7 +154,10 @@ The recognizer in [omr.js](web/js/omr.js) uses no machine learning, only a few i
 3. Fill the holes of hollow (half and whole) notes, then erase the staff lines.
 4. Remove everything thin, such as stems, ledger lines, sharps and text, with a round brush. What stays is note heads.
 5. The height of each note head on the staff gives its pitch. Hollow or filled, stem, and flag give its length. A sharp, flat or natural just before it, or the key signature, changes it.
+6. Staves joined at their left edge become parts that play at the same time.
 
 ## License
 
 NoteScale Player is free and open source under the [MIT License](LICENSE).
+
+The piano sound is the [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (see [web/sounds/piano/LICENSE.txt](web/sounds/piano/LICENSE.txt)).

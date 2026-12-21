@@ -29,8 +29,15 @@ async function openApp() {
 }
 
 const staffNotes = () => page.locator("#staff .vf-stavenote").count();
-const events = () =>
-  page.evaluate(() => nsp.state.events.map((c) => c.map((n) => n.letter + n.accidental + n.octave).join("+")).join(" "));
+// The notes of one part as text, e.g. "C4 D4+F4 R" (R is a rest).
+const events = (part = 0) =>
+  page.evaluate(
+    (p) =>
+      nsp.state.song.parts[p].events
+        .map((e) => (e.notes.length ? e.notes.map((n) => n.letter + n.accidental + n.octave).join("+") : "R"))
+        .join(" "),
+    part
+  );
 
 test("the app opens without errors", async () => {
   await openApp();
@@ -61,8 +68,8 @@ test("note length and octave controls", async () => {
   await page.click('#duration [data-value="h"]');
   await page.keyboard.press("x"); // octave up: the home row now starts at C5
   await page.keyboard.press("a");
-  const note = await page.evaluate(() => nsp.state.events[0][0]);
-  assert.equal(`${note.letter}${note.octave}/${note.duration}`, "C5/h");
+  const event = await page.evaluate(() => nsp.state.song.parts[0].events[0]);
+  assert.equal(`${event.notes[0].letter}${event.notes[0].octave}/${event.duration}`, "C5/h");
   assert.equal(await page.textContent("#octave"), "C5");
   await page.close();
 });
@@ -108,6 +115,81 @@ test("playing a scale stops the staff playback and its highlight", async () => {
   await page.close();
 });
 
+test("a rest can be added", async () => {
+  await openApp();
+  await page.click('.key[data-midi="60"]');
+  await page.click("#rest");
+  await page.click('.key[data-midi="62"]');
+  assert.equal(await events(), "C4 R D4");
+  assert.equal(await staffNotes(), 3);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a note on the staff can be tapped and changed", async () => {
+  await openApp();
+  for (const midi of [60, 62, 64]) await page.click(`.key[data-midi="${midi}"]`);
+  await page.locator("#staff .note-target").nth(1).click();
+  assert.deepEqual(await page.evaluate(() => nsp.state.selected), { part: 0, index: 1 });
+  assert.equal(await page.locator("#edit-bar").isVisible(), true);
+  await page.click('[data-edit="up"]'); // D4 → E4
+  await page.click('[data-edit="#"]'); // E#4
+  await page.click('[data-length="h"]');
+  assert.equal(await events(), "C4 E#4 E4");
+  assert.equal(await page.evaluate(() => nsp.state.song.parts[0].events[1].duration), "h");
+  await page.keyboard.press("ArrowDown"); // E#4 → D4
+  assert.equal(await events(), "C4 D4 E4");
+  await page.keyboard.press("ArrowRight"); // select the next note
+  await page.keyboard.press("Delete");
+  assert.equal(await events(), "C4 D4");
+  // With a note selected, a piano key replaces it and the next note is selected.
+  await page.locator("#staff .note-target").nth(0).click();
+  await page.click('.key[data-midi="67"]');
+  assert.equal(await events(), "G4 D4");
+  assert.deepEqual(await page.evaluate(() => nsp.state.selected), { part: 0, index: 1 });
+  await page.click('[data-edit="rest"]');
+  assert.equal(await events(), "G4 R");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => nsp.state.selected), null);
+  assert.equal(await page.locator("#edit-bar").isVisible(), false);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the sound can be switched to the synthesizer", async () => {
+  await openApp();
+  await page.click(".settings summary");
+  await page.selectOption("#sound", "synth");
+  await page.click('.key[data-midi="60"]');
+  await page.selectOption("#sound", "piano");
+  await page.click('.key[data-midi="64"]');
+  assert.equal(await events(), "C4 E4");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("a song from the list is loaded and played", async () => {
+  await openApp();
+  await page.click('[data-tab="songs"]');
+  assert.ok((await page.locator(".song").count()) >= 8);
+  await page.click('.song[data-song="ode-to-joy"]');
+  assert.equal(await page.inputValue("#tempo"), "100");
+  assert.match(await events(0), /^E4 E4 F4 G4/);
+  assert.match(await events(1), /^C3\+E3\+G3 /);
+  await page.waitForFunction(() => nsp.state.highlight >= 1);
+  await page.click("#stop");
+  await page.click('.song[data-song="fur-elise"]');
+  assert.equal(await page.evaluate(() => nsp.state.song.parts.length), 1);
+  assert.match(await events(), /^E5 D#5 E5/);
+  assert.equal(await page.locator(".song.selected").count(), 1);
+  // Stop right away, while the song may still be starting: it must not start afterwards.
+  await page.click("#stop");
+  await page.waitForTimeout(1500);
+  assert.equal(await page.evaluate(() => nsp.state.highlight), -1);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("the sample image is read into notes", async () => {
   await openApp();
   await page.click('[data-tab="image"]');
@@ -116,6 +198,23 @@ test("the sample image is read into notes", async () => {
   assert.equal(await page.textContent("#image-status"), "Found 28 notes on 4 staff lines.");
   assert.match(await events(), /^E4 E4 F4 G4 G4 F4 E4 D4 C4 C4 D4 E4 E4 D4/);
   assert.equal(await page.locator("#image-canvas").isVisible(), true);
+  await page.close();
+});
+
+test("the piano sample is read as two parts played together", async () => {
+  await openApp();
+  await page.click('[data-tab="image"]');
+  await page.click("#sample-piano");
+  await page.waitForFunction(() => /Found/.test(document.querySelector("#image-status").textContent));
+  assert.match(await page.textContent("#image-status"), /played as 2 parts together\.$/);
+  assert.deepEqual(await page.evaluate(() => nsp.state.song.parts.map((p) => p.clef)), ["treble", "bass"]);
+  assert.equal(await page.locator("#staff .vf-stave").count() % 2, 0);
+  // Play it fast: the highlight moves through both staves and stops at the end.
+  await page.fill("#tempo", "600");
+  await page.click("#play");
+  await page.waitForFunction(() => nsp.state.highlight >= 2);
+  await page.waitForFunction(() => nsp.state.highlight === -1, null, { timeout: 15000 });
+  assert.deepEqual(errors, []);
   await page.close();
 });
 
@@ -154,6 +253,15 @@ const scores = [
   { name: "chords", notes: "C4+E4+G4/h F4+A4+C5 G4+B4+D5/q C4+G4+C5/w", want: "C4+E4+G4/h F4+A4+C5/h G4+B4+D5/q C4+G4+C5/w" },
   { name: "bass clef", clef: "bass", key: "Bb", notes: "B2 C3 D3 E3 F3 G3 A3 B3 D4", want: "Bb2/q C3/q D3/q Eb3/q F3/q G3/q A3/q Bb3/q D4/q" },
   { name: "two staves", rows: ["C4 D4 E4 F4", "G4 A4 B4 C5"], want: "C4/q D4/q E4/q F4/q G4/q A4/q B4/q C5/q" },
+  {
+    name: "grand staff",
+    rows: [
+      [{ clef: "treble", notes: "E4/q D4 C4 D4" }, { clef: "bass", notes: "C3/h G2" }],
+      [{ clef: "treble", notes: "E4/q E4 E4/h" }, { clef: "bass", notes: "C3+E3+G3/w" }],
+    ],
+    want: "E4/q D4/q C4/q D4/q E4/q E4/q E4/h",
+    wantParts: ["E4/q D4/q C4/q D4/q E4/q E4/q E4/h", "C3/h G2/h C3+E3+G3/w"],
+  },
   { name: "small picture", scale: 0.7, notes: "C4 E4 G4 C5 A4/h F4", want: "C4/q E4/q G4/q C5/q A4/h F4/h" },
   { name: "large picture", scale: 2.2, notes: "C4 E4 G4 C5 A4/h F#4", want: "C4/q E4/q G4/q C5/q A4/h F#4/h" },
   { name: "photo", photo: { angle: 0 }, scale: 1.6, key: "D", beam: true, notes: "D4 E4 F4 G4 A4/h B4/8 C5 D5/q", want: "D4/q E4/q F#4/q G4/q A4/h B4/8 C#5/8 D5/q" },
@@ -168,6 +276,7 @@ test("reading notes from pictures", async (t) => {
     await t.test(score.name, async () => {
       const result = await page.evaluate((s) => window.renderAndRead(s), score);
       assert.equal(result.notes, score.want);
+      if (score.wantParts) assert.deepEqual(result.parts, score.wantParts);
     });
   }
   await page.close();

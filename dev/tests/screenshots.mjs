@@ -1,10 +1,10 @@
 // screenshots.mjs — takes the pictures used in the README.
-//   cd dev && npm run screenshots          (saves them in docs/screenshots)
+//   cd dev && npm run screenshots          (saves them in dev/screenshots)
 import { chromium } from "playwright";
 import { mkdir } from "node:fs/promises";
 import { startServer } from "../serve.mjs";
 
-const out = process.argv[2] ?? "../docs/screenshots";
+const out = process.argv[2] ?? "screenshots";
 await mkdir(out, { recursive: true });
 const server = await startServer(8767);
 const browser = await chromium.launch();
@@ -15,6 +15,9 @@ async function shoot(name, viewport, steps, deviceScaleFactor = 1) {
   await page.waitForFunction(() => window.nsp);
   await page.evaluate(() => document.fonts.ready);
   await steps(page);
+  // A full-page picture is taken in pieces; a sticky header would show up in the middle.
+  await page.addStyleTag({ content: ".app-header { position: static !important; }" });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
   await page.close();
@@ -41,6 +44,13 @@ await shoot("image", { width: 1200, height: 860 }, async (page) => {
   await page.click('[data-tab="image"]');
   await page.click("#sample");
   await page.waitForFunction(() => /Found/.test(document.querySelector("#image-status").textContent));
+});
+
+await shoot("songs", { width: 1200, height: 860 }, async (page) => {
+  await page.click('[data-tab="songs"]');
+  await page.click('.song[data-song="canon-in-d"]');
+  await page.click("#stop");
+  await page.evaluate(() => { nsp.state.highlight = 3; nsp.render(); });
 });
 
 await browser.close();

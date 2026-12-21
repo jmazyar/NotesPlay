@@ -1,0 +1,3 @@
+Piano sound: Salamander Grand Piano V3 (Yamaha C5), by Alexander Holm.
+Licensed under Creative Commons Attribution 3.0: http://creativecommons.org/licenses/by/3.0/
+These MP3 files are the copy hosted by Tone.js: https://github.com/Tonejs/audio/tree/master/salamander

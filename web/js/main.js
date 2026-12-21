@@ -1,82 +1,177 @@
 // main.js — connects the page (buttons, tabs, piano, staff) to the music code.
 import {
-  SCALES, ROOTS, buildScale, stepPattern, spellMidi, toMidi, pitchClass,
-  detectScales, prettyName, fromMidi,
+  SCALES, ROOTS, LETTERS, DURATIONS, buildScale, stepPattern, spellMidi, toMidi, pitchClass,
+  detectScales, prettyName,
 } from "./music.js";
-import { playNote, playSequence, stop, setTuning } from "./audio.js";
+import { emptySong, songFromNotes, allNotes, timeline, isEmpty } from "./song.js";
+import { playNote, playSong, stop, setTuning, setSound, isAppleMobile } from "./audio.js";
 import { drawStaff } from "./staff.js";
+import { SONGS, songFromText } from "./songs.js";
 import { createPiano } from "./piano.js";
-import { recognize } from "./omr.js";
 import { VERSION } from "./version.js";
 
 const $ = (selector) => document.querySelector(selector);
 
 // ---------------------------------------------------------------------------
-// State: the notes on the staff. Each event is a chord: an array of notes.
+// State: the song on the staff (see song.js), and what is selected or playing.
 // ---------------------------------------------------------------------------
 const state = {
-  events: [],
-  highlight: -1,
-  duration: "q",
-  scaleNotes: [],
+  song: emptySong(),
+  highlight: -1, // index in timeline(song) that is playing now
+  selected: null, // { part, index } of the selected event, or null
+  duration: "q", // length for new notes
+  scaleNotes: [], // the scale chosen on the Scales tab
 };
 
+/** The part that new notes go to: the one with the selected note, or the first. */
+const activePart = () => state.song.parts[state.selected?.part ?? 0];
+const selectedEvent = () => state.selected && state.song.parts[state.selected.part].events[state.selected.index];
+
 function render() {
-  drawStaff($("#staff"), state.events, {
-    clef: $("#clef").value,
+  drawStaff($("#staff"), state.song, {
     highlight: state.highlight,
+    selected: state.selected,
     showNames: $("#names").checked,
+    onSelect: select,
   });
-  const notes = state.events.flat();
+  $("#clef").value = activePart().clef;
+
+  const notes = allNotes(state.song);
   const guesses = detectScales(notes);
   $("#scale-guess").textContent = guesses.length
     ? `These notes fit: ${guesses.map((g) => g.name).join(" · ")}`
-    : notes.length ? "" : "No notes yet: play the keyboard, pick a scale, or read an image.";
+    : isEmpty(state.song) ? "No notes yet: play the keyboard, pick a scale, or read an image." : "";
+  renderEditBar();
 }
 
-/** Choose the clef that suits the notes: bass when most notes are below middle C. */
-function chooseClef(events) {
-  const midis = events.flat().map(toMidi);
-  if (midis.length === 0) return;
-  const low = midis.filter((m) => m < 60).length;
-  $("#clef").value = low > midis.length / 2 ? "bass" : "treble";
-}
-
-function setEvents(events) {
+function setSong(song) {
   stop();
-  state.events = events;
+  state.song = song;
   state.highlight = -1;
+  state.selected = null;
   render();
+}
+
+/** Bass clef when most notes are below middle C. */
+function clefFor(notes) {
+  const low = notes.filter((n) => toMidi(n) < 60).length;
+  return low > notes.length / 2 ? "bass" : "treble";
 }
 
 // ---------------------------------------------------------------------------
 // Toolbar: play, stop, undo, clear
 // ---------------------------------------------------------------------------
-$("#play").addEventListener("click", () => {
-  if (state.events.length === 0) return;
-  playSequence(state.events, {
-    bpm: Number($("#tempo").value) || 100,
+const bpm = () => Number($("#tempo").value) || 100;
+
+$("#play").addEventListener("click", playStaff);
+
+function playStaff() {
+  if (isEmpty(state.song)) return;
+  const steps = timeline(state.song);
+  playSong(state.song, {
+    bpm: bpm(),
     onStep: (i) => {
       state.highlight = i;
       render();
-      for (const note of state.events[i]) piano.flash(toMidi(note), 300);
+      for (const { event } of steps[i].items) for (const note of event.notes) piano.flash(toMidi(note), 300);
     },
     onDone: () => {
       state.highlight = -1;
       render();
     },
   });
-});
+}
 $("#stop").addEventListener("click", () => {
   stop();
   state.highlight = -1;
   render();
 });
-$("#undo").addEventListener("click", () => setEvents(state.events.slice(0, -1)));
-$("#clear").addEventListener("click", () => setEvents([]));
-$("#clef").addEventListener("change", render);
+$("#undo").addEventListener("click", () => {
+  activePart().events.pop();
+  state.selected = null;
+  render();
+});
+$("#clear").addEventListener("click", () => setSong(emptySong(activePart().clef)));
+$("#clef").addEventListener("change", (e) => {
+  activePart().clef = e.target.value;
+  render();
+});
 $("#names").addEventListener("change", render);
-$("#tuning").addEventListener("change", (e) => setTuning(Number(e.target.value) || 440));
+
+// ---------------------------------------------------------------------------
+// Editing: tap a note on the staff to select it, then change it
+// ---------------------------------------------------------------------------
+function select(part, index) {
+  const same = state.selected?.part === part && state.selected?.index === index;
+  state.selected = same ? null : { part, index };
+  render();
+  const event = selectedEvent();
+  if (event?.notes.length) playNote(event.notes, 0.5);
+}
+
+function renderEditBar() {
+  const event = selectedEvent();
+  $("#edit-bar").hidden = !event;
+  $("#edit-hint").hidden = !!event || isEmpty(state.song);
+  if (!event) return;
+  const what = event.notes.length ? event.notes.map((n) => prettyName(n)).join(" + ") : "Rest";
+  $("#edit-label").textContent = `${what} · ${DURATIONS[event.duration].label.toLowerCase()}`;
+  for (const b of document.querySelectorAll("#edit-bar [data-length]")) {
+    b.classList.toggle("selected", b.dataset.length === event.duration);
+  }
+}
+
+/** Move a note one step up or down the staff (C → D → E …). Sharps and flats are removed. */
+function moveStep(note, direction) {
+  const d = note.octave * 7 + LETTERS.indexOf(note.letter) + direction;
+  return { ...note, letter: LETTERS[((d % 7) + 7) % 7], octave: Math.floor(d / 7), accidental: "" };
+}
+
+function edit(action) {
+  const event = selectedEvent();
+  if (!event) return;
+  const part = state.song.parts[state.selected.part];
+  if (action === "done") state.selected = null;
+  else if (action === "delete") {
+    part.events.splice(state.selected.index, 1);
+    const index = Math.min(state.selected.index, part.events.length - 1);
+    state.selected = index >= 0 ? { part: state.selected.part, index } : null;
+  } else if (action === "prev" || action === "next") {
+    const index = state.selected.index + (action === "next" ? 1 : -1);
+    if (index >= 0 && index < part.events.length) state.selected = { ...state.selected, index };
+  } else if (action === "up" || action === "down") {
+    event.notes = event.notes.map((n) => moveStep(n, action === "up" ? 1 : -1));
+  } else if (["#", "b", "n"].includes(action)) {
+    event.notes = event.notes.map((n) => ({ ...n, accidental: action === "n" ? "" : action }));
+  } else if (action === "rest") {
+    event.notes = [];
+  }
+  render();
+  const now = selectedEvent();
+  if (now?.notes.length && action !== "done") playNote(now.notes, 0.4);
+}
+
+for (const button of document.querySelectorAll("#edit-bar [data-edit]")) {
+  button.addEventListener("click", () => edit(button.dataset.edit));
+}
+for (const button of document.querySelectorAll("#edit-bar [data-length]")) {
+  button.addEventListener("click", () => {
+    const event = selectedEvent();
+    if (event) event.duration = button.dataset.length;
+    render();
+  });
+}
+window.addEventListener("keydown", (event) => {
+  if (!state.selected || event.target.closest("input, select, textarea")) return;
+  const action = {
+    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "prev", ArrowRight: "next",
+    Delete: "delete", Backspace: "delete", Escape: "done",
+  }[event.key];
+  if (action) {
+    event.preventDefault();
+    edit(action);
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Tabs
@@ -95,10 +190,18 @@ const piano = createPiano($("#piano"), {
   from: 48, // C3
   to: 84, // C6
   onPress(midi) {
-    const note = spellMidi(midi, state.scaleNotes, state.duration);
-    playNote(note, 0.6);
-    if ($("#write").checked) {
-      state.events.push([note]);
+    const note = spellMidi(midi, state.scaleNotes);
+    delete note.duration; // the length belongs to the event, not the note
+    playNote(note);
+    const event = selectedEvent();
+    if (event) {
+      // Replace the selected note, then select the next one: handy for fixing a picture's notes.
+      event.notes = [note];
+      const part = state.song.parts[state.selected.part];
+      state.selected = state.selected.index + 1 < part.events.length ? { ...state.selected, index: state.selected.index + 1 } : null;
+      render();
+    } else if ($("#write").checked) {
+      activePart().events.push({ notes: [note], duration: state.duration });
       render();
     }
   },
@@ -113,6 +216,10 @@ for (const button of document.querySelectorAll("#duration button")) {
     for (const b of document.querySelectorAll("#duration button")) b.classList.toggle("selected", b === button);
   });
 }
+$("#rest").addEventListener("click", () => {
+  activePart().events.push({ notes: [], duration: state.duration });
+  render();
+});
 
 // ---------------------------------------------------------------------------
 // Scales tab
@@ -136,18 +243,44 @@ for (const id of ["#root", "#scale", "#scale-octave"]) $(id).addEventListener("c
 
 $("#scale-write").addEventListener("click", () => {
   const notes = currentScale();
-  chooseClef(notes.map((n) => [n]));
-  setEvents(notes.map((n) => [n]));
+  setSong(songFromNotes(notes, clefFor(notes)));
 });
 $("#scale-play").addEventListener("click", () => {
-  const events = currentScale().map((n) => [n]);
+  const notes = currentScale();
   state.highlight = -1; // a running "Play" of the staff is stopped by this
   render();
-  playSequence(events, {
-    bpm: Number($("#tempo").value) || 100,
-    onStep: (i) => piano.flash(toMidi(events[i][0]), 300),
-  });
+  playSong(songFromNotes(notes), { bpm: bpm(), onStep: (i) => piano.flash(toMidi(notes[i]), 300) });
 });
+
+// ---------------------------------------------------------------------------
+// Songs tab: load a piece onto the staff and play it
+// ---------------------------------------------------------------------------
+const LEVEL_STARS = { Beginner: "★", Easy: "★★", Intermediate: "★★★" };
+for (const song of SONGS) {
+  const button = document.createElement("button");
+  button.className = "song";
+  button.dataset.song = song.id;
+  const hands = song.parts.length > 1 ? "Two hands" : "Melody";
+  button.innerHTML = `
+    <span class="song-icon" aria-hidden="true">${song.parts.length > 1 ? "🎹" : "🎵"}</span>
+    <span class="song-text">
+      <strong></strong>
+      <small></small>
+      <span class="badges"><span class="badge level-${song.level.toLowerCase()}"></span><span class="badge"></span></span>
+    </span>`;
+  button.querySelector("strong").textContent = song.title;
+  button.querySelector("small").textContent = song.by;
+  const [level, kind] = button.querySelectorAll(".badge");
+  level.textContent = `${LEVEL_STARS[song.level]} ${song.level}`;
+  kind.textContent = hands;
+  button.addEventListener("click", () => {
+    for (const b of document.querySelectorAll(".song")) b.classList.toggle("selected", b === button);
+    $("#tempo").value = song.tempo;
+    setSong(songFromText(song));
+    playStaff();
+  });
+  $("#song-list").append(button);
+}
 
 // ---------------------------------------------------------------------------
 // Image tab: photo or file → notes
@@ -157,6 +290,27 @@ const status = $("#image-status");
 function showStatus(text, isError = false) {
   status.textContent = text;
   status.classList.toggle("error", isError);
+}
+
+// The recognizer runs in a background "worker", so the page does not freeze.
+// If the browser cannot do that, it runs here instead.
+let worker = null;
+let requestId = 0;
+async function recognizeImage(image, options) {
+  try {
+    worker ??= new Worker("js/omr-worker.js", { type: "module" });
+    return await new Promise((resolve, reject) => {
+      const id = ++requestId;
+      worker.onmessage = ({ data }) => data.id === id && (data.error ? reject(new Error(data.error)) : resolve(data.result));
+      worker.onerror = (e) => reject(e);
+      worker.postMessage({ id, image, options });
+    });
+  } catch (error) {
+    console.warn("Reading in the background failed, reading here instead:", error);
+    worker = null;
+    const { recognize } = await import("./omr.js");
+    return recognize(image, options);
+  }
 }
 
 async function readImage(source) {
@@ -174,14 +328,13 @@ async function readImage(source) {
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
     canvas.hidden = false;
 
-    await new Promise((r) => setTimeout(r, 20)); // let the page show the status first
-    const result = recognize(ctx.getImageData(0, 0, canvas.width, canvas.height), { clef: $("#image-clef").value });
+    const result = await recognizeImage(ctx.getImageData(0, 0, canvas.width, canvas.height), {
+      clef: $("#image-clef").value,
+    });
     drawOverlay(ctx, result);
-    showStatus(result.message, result.events.length === 0);
-    if (result.events.length) {
-      $("#clef").value = result.staves[0].clef;
-      setEvents(result.events);
-    }
+    const found = !isEmpty(result.song) && result.song.parts.length > 0;
+    showStatus(result.message, !found);
+    if (found) setSong(result.song);
   } catch (error) {
     console.error(error);
     showStatus("Could not read this image.", true);
@@ -219,12 +372,16 @@ function drawOverlay(ctx, result) {
     }
     ctx.font = `bold ${Math.round(staff.spacing * 0.9)}px system-ui, sans-serif`;
     ctx.textAlign = "center";
-    for (const head of staff.heads) {
+    // Lowest notes first, so the names of a chord stack upwards without overlapping.
+    const placed = [];
+    for (const head of [...(staff.heads ?? [])].sort((a, b) => b.cy - a.cy)) {
       const size = staff.spacing;
-      ctx.strokeStyle = "#2563eb";
+      ctx.strokeStyle = "#2b7bbb";
       ctx.strokeRect(head.x0 - 2, head.cy - size / 2 - 2, head.x1 - head.x0 + 4, size + 4);
-      ctx.fillStyle = "#2563eb";
-      ctx.fillText(prettyName(head.note), head.cx, staff.top - staff.spacing * 2.2);
+      ctx.fillStyle = "#2b7bbb";
+      const below = placed.filter((x) => Math.abs(x - head.cx) < size).length;
+      placed.push(head.cx);
+      ctx.fillText(prettyName(head.note), head.cx, staff.top - size * (2.2 + below));
     }
   }
   ctx.restore();
@@ -233,6 +390,7 @@ function drawOverlay(ctx, result) {
 $("#camera").addEventListener("change", (e) => e.target.files[0] && readImage(e.target.files[0]));
 $("#file").addEventListener("change", (e) => e.target.files[0] && readImage(e.target.files[0]));
 $("#sample").addEventListener("click", () => readImage("samples/sample.png"));
+$("#sample-piano").addEventListener("click", () => readImage("samples/piano.png"));
 
 // Drag and drop, and paste (Ctrl+V) of screenshots
 const imagePanel = document.querySelector('[data-panel="image"]');
@@ -248,11 +406,19 @@ imagePanel.addEventListener("drop", (e) => {
   if (file) readImage(file);
 });
 window.addEventListener("paste", (e) => {
-  const item = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
+  const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"));
   if (!item) return;
   document.querySelector('[data-tab="image"]').click();
   readImage(item.getAsFile());
 });
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+$("#tuning").addEventListener("change", (e) => setTuning(Number(e.target.value) || 440));
+$("#sound").addEventListener("change", (e) => setSound(e.target.value));
+// Older iPhones and iPads stay silent when the silent switch is on; newer ones are handled in audio.js.
+$("#ios-hint").hidden = !(isAppleMobile && !navigator.audioSession);
 
 // ---------------------------------------------------------------------------
 // App: install button, offline support, start-up
@@ -286,5 +452,5 @@ window.addEventListener("resize", () => {
   window._resizeTimer = setTimeout(render, 150);
 });
 
-// Handy for exploring in the browser console: try  nsp.state.events
-window.nsp = { state, render, setEvents, fromMidi };
+// Handy for exploring in the browser console: try  nsp.state.song
+window.nsp = { state, render, setSong };

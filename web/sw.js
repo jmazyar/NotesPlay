@@ -17,6 +17,9 @@ const FILES = [
   "js/staff.js",
   "js/piano.js",
   "js/omr.js",
+  "js/omr-worker.js",
+  "js/song.js",
+  "js/songs.js",
   "js/version.js",
   "vendor/tone.js",
   "vendor/vexflow.js",
@@ -24,6 +27,10 @@ const FILES = [
   "icons/icon-192.png",
   "icons/icon-512.png",
   "samples/sample.png",
+  "samples/piano.png",
+  // The piano recordings (A, C, D♯, F♯ in each octave), see js/audio.js
+  ...["A1", "C2", "Ds2", "Fs2", "A2", "C3", "Ds3", "Fs3", "A3", "C4", "Ds4", "Fs4",
+    "A4", "C5", "Ds5", "Fs5", "A5", "C6", "Ds6", "Fs6", "A6", "C7"].map((n) => `sounds/piano/${n}.mp3`),
 ];
 
 self.addEventListener("install", (event) => {

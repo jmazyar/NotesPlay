@@ -169,7 +169,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: screenshots
-          path: docs/screenshots
+          path: dev/screenshots
       - name: Commit the screenshots
         env:
           ACTOR: ${{ github.actor }}
@@ -178,7 +178,7 @@ jobs:
           # Committed in the name of whoever started the run.
           git config user.name "$ACTOR"
           git config user.email "$ACTOR_ID+$ACTOR@users.noreply.github.com"
-          git add docs/screenshots
+          git add dev/screenshots
           if git diff --cached --quiet; then echo "Screenshots unchanged."; exit 0; fi
           git commit -m "Update screenshots"
           git pull --rebase origin "$GITHUB_REF_NAME"

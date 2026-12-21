@@ -33,5 +33,34 @@ const result = await page.evaluate(() =>
 await writeFile(new URL("samples/sample.png", web), Buffer.from(result.png.split(",")[1], "base64"));
 console.log("Sample reads as:", result.notes);
 
+// Piano sample: "Ode to Joy" with a left hand, on a grand staff (treble + bass).
+const piano = await page.evaluate(() =>
+  window.renderAndRead({
+    scale: 1.5,
+    width: 760,
+    rows: [
+      [
+        { clef: "treble", notes: "E4/q E4 F4 G4 G4 F4 E4 D4" },
+        { clef: "bass", notes: "C3+E3+G3/h C3+E3+G3 B2+D3+G3 B2+D3+G3" },
+      ],
+      [
+        { clef: "treble", notes: "C4/q C4 D4 E4 E4/h D4/h" },
+        { clef: "bass", notes: "A2+C3+E3/h A2+C3+E3 G2/h G2" },
+      ],
+      [
+        { clef: "treble", notes: "E4/q E4 F4 G4 G4 F4 E4 D4" },
+        { clef: "bass", notes: "C3+E3+G3/h C3+E3+G3 B2+D3+G3 B2+D3+G3" },
+      ],
+      [
+        { clef: "treble", notes: "C4/q C4 D4 E4 D4/h C4/h" },
+        { clef: "bass", notes: "A2+C3+E3/h F2+A2+C3 G2/h C3+E3+G3" },
+      ],
+    ],
+    keepImage: true,
+  })
+);
+await writeFile(new URL("samples/piano.png", web), Buffer.from(piano.png.split(",")[1], "base64"));
+console.log("Piano sample reads as:", piano.parts);
+
 await browser.close();
 server.close();

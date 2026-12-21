@@ -1,128 +1,308 @@
-/* NoteScale Player — styles. Mobile first; wider screens get more room. */
+/* NoteScale Player — styles. Mobile first; wider screens get more room.
+   All colours live in the variables below: a light sky blue, with a warm
+   orange for the selected note. The dark theme only changes the variables. */
 
 :root {
-  --bg: #f4f6fb;
+  --bg: #f3f7fb;
   --card: #ffffff;
-  --text: #111827;
-  --muted: #5b6472;
-  --border: #dde2ec;
-  --accent: #2563eb;
-  --accent-dark: #1e3a8a;
-  --root: #dc2626;
+  --text: #1f2a37;
+  --muted: #6b7889;
+  --border: #e1e8f0;
+  --fill: #edf2f8; /* buttons and fields */
+  --fill-hover: #e2eaf4;
+  --pill: #ffffff; /* the chosen item of a segmented control */
+  --accent: #3e94d6; /* light sky blue */
+  --accent-strong: #2b7bbb;
+  --accent-soft: #e5f1fb;
+  --on-accent: #ffffff;
+  --root: #dc2626; /* the piano keeps its original colours */
+  --root-soft: #fee2e2;
   --scale: #3b82f6;
-  --radius: 12px;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --scale-soft: #dbeafe;
+  --edit: #fff7ed;
+  --edit-border: #fdd5a8;
+  --edit-text: #b45f1b;
+  --paper: #ffffff;
+  --header-bg: rgba(255, 255, 255, 0.75);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 1px 2px rgba(31, 42, 55, 0.04), 0 12px 32px -18px rgba(31, 42, 55, 0.18);
+  --shadow-pill: 0 1px 2px rgba(31, 42, 55, 0.08), 0 2px 8px -2px rgba(31, 42, 55, 0.1);
+  --ring: 0 0 0 3px rgba(62, 148, 214, 0.35);
+  color-scheme: light;
+  font-family: "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141a21;
+    --card: #1c232c;
+    --text: #e4eaf1;
+    --muted: #93a0b0;
+    --border: #2b3542;
+    --fill: #252e39;
+    --fill-hover: #2f3a47;
+    --pill: #3a4757;
+    --accent: #7cc0ef;
+    --accent-strong: #9fd2f5;
+    --accent-soft: #1f3446;
+    --on-accent: #0f1c27;
+    --header-bg: rgba(28, 35, 44, 0.75);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -18px rgba(0, 0, 0, 0.7);
+    --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  min-height: 100vh;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--bg);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
 }
 
+/* Header: stays at the top, see-through */
 .app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 16px;
-  background: var(--accent-dark);
-  color: white;
+  gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top)) max(16px, calc((100% - 1100px) / 2 + 16px)) 10px;
+  background: var(--header-bg);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--border);
 }
-.app-header h1 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 1.2rem; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand img { width: 36px; height: 36px; border-radius: 10px; box-shadow: var(--shadow-pill); }
+.app-header h1 { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.015em; }
+.tagline { margin: 0; font-size: 0.8rem; color: var(--muted); }
 
 main {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 12px;
+  padding: 20px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .card {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 12px;
+  padding: 18px;
+  box-shadow: var(--shadow);
 }
 
+/* Controls */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 10px 14px;
 }
 .toolbar .spacer { flex: 1; }
 
 button, .button, select, input[type="number"] {
   font: inherit;
-  font-size: 0.95rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: white;
+  font-size: 0.93rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--fill);
   color: var(--text);
-  padding: 6px 12px;
-  min-height: 38px;
+  padding: 8px 14px;
+  min-height: 40px;
 }
-button, .button { cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
-button:hover, .button:hover { border-color: var(--accent); }
-.primary { background: var(--accent); border-color: var(--accent); color: white; }
-.ghost { background: transparent; color: white; border-color: rgba(255,255,255,0.5); }
+button, .button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, transform 0.08s, box-shadow 0.15s;
+}
+button:hover, .button:hover { background: var(--fill-hover); }
+button:active, .button:active { transform: scale(0.97); }
+:focus-visible { outline: none; box-shadow: var(--ring); }
+select { cursor: pointer; padding-right: 10px; }
+select:hover, input[type="number"]:hover { background: var(--fill-hover); }
 input[type="number"] { width: 5em; }
-label { display: inline-flex; align-items: center; gap: 6px; }
-.check { cursor: pointer; }
+input[type="checkbox"] { accent-color: var(--accent); width: 18px; height: 18px; }
+label { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.93rem; }
+label.button { color: var(--text); }
+.check { cursor: pointer; color: var(--text); }
 
-.hint { color: var(--muted); font-size: 0.9rem; margin: 8px 0 0; }
-.pattern { margin: 10px 0 0; }
-.status { margin: 8px 0 0; font-weight: 600; }
-.status.error { color: var(--root); }
+.primary { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 16px -8px rgba(43, 123, 187, 0.6); }
+.primary:hover { background: var(--accent-strong); }
+label.button.primary { color: var(--on-accent); }
+.ghost { background: var(--accent-soft); color: var(--accent-strong); }
+.ghost:hover { background: var(--accent); color: var(--on-accent); }
+
+.transport { display: inline-flex; gap: 6px; }
+.transport #play { min-width: 96px; justify-content: center; }
+
+.hint { color: var(--muted); font-size: 0.88rem; line-height: 1.5; margin: 12px 0 0; }
+.hint.first { margin-top: 0; }
+.pattern { margin: 14px 0 0; }
+.status { margin: 12px 0 0; font-weight: 600; }
+.status.error { color: #c0705f; }
 kbd {
   border: 1px solid var(--border);
   border-bottom-width: 2px;
-  border-radius: 4px;
-  padding: 0 4px;
-  font-size: 0.85em;
-  background: #f9fafb;
+  border-radius: 6px;
+  padding: 0 5px;
+  font: 0.8em ui-monospace, "SF Mono", monospace;
+  background: var(--fill);
+  color: var(--text);
 }
 
-/* Staff */
-.staff { width: 100%; min-height: 150px; margin-top: 8px; overflow-x: auto; }
+/* Staff: always drawn on white "paper", also in the dark theme */
+.staff {
+  width: 100%;
+  min-height: 150px;
+  margin-top: 14px;
+  overflow-x: auto;
+  background: var(--paper);
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  padding: 6px 0;
+  color: #222;
+}
 .staff svg { display: block; }
 
-/* Tabs */
-.tabs { display: flex; gap: 6px; }
-.tabs button { flex: 1; justify-content: center; }
-.tabs button[aria-selected="true"] { background: var(--accent-dark); color: white; border-color: var(--accent-dark); }
+/* Editing a selected note: the bar stays light, also in the dark theme */
+.edit-bar {
+  margin-top: 12px;
+  padding: 8px 10px;
+  background: var(--edit);
+  border: 1px solid var(--edit-border);
+  border-radius: 14px;
+  color: var(--edit-text);
+}
+.edit-bar button { min-width: 40px; justify-content: center; }
+.edit-bar > button:not(.primary) { background: #ffffff; color: #262b27; box-shadow: var(--shadow-pill); }
+.edit-bar .segmented { background: #fbe9d6; }
+.edit-bar .segmented button { color: #8a7a74; }
+.edit-bar .segmented button.selected { background: #ffffff; color: var(--edit-text); }
+.edit-bar .primary { color: #ffffff; background: #3e94d6; }
+.edit-bar [data-edit="#"], .edit-bar [data-edit="b"], .edit-bar [data-edit="n"] { font-size: 1.2rem; }
+.note-target { fill: transparent; stroke: none; cursor: pointer; pointer-events: all; }
+#staff .vf-stavenote, #staff .vf-stavenote * { pointer-events: none; } /* taps go to the .note-target boxes */
+.note-target:hover { fill: rgba(62, 148, 214, 0.12); }
 
+/* Segmented controls (tabs, note length): a white pill on a soft track */
+.tabs, .segmented {
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--fill);
+  border-radius: 14px;
+}
 .segmented { display: inline-flex; }
-.segmented button { border-radius: 0; margin-left: -1px; }
-.segmented button:first-child { border-radius: 8px 0 0 8px; }
-.segmented button:last-child { border-radius: 0 8px 8px 0; }
-.segmented button.selected { background: var(--accent); color: white; border-color: var(--accent); position: relative; }
+.tabs button, .segmented button {
+  flex: 1;
+  justify-content: center;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 10px;
+  min-height: 34px;
+  padding: 6px 12px;
+}
+.tabs button { min-height: 40px; }
+.tabs button:hover, .segmented button:hover { color: var(--text); background: transparent; }
+.tabs button[aria-selected="true"], .segmented button.selected {
+  background: var(--pill);
+  color: var(--text);
+  box-shadow: var(--shadow-pill);
+}
+.segmented button.selected { color: var(--accent-strong); }
 
-.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: middle; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
 .swatch.root { background: var(--root); }
 .swatch.in-scale { background: var(--scale); }
 
+/* Songs */
+.song-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.song {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  text-align: left;
+  white-space: normal;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+}
+.song:hover { background: var(--card); border-color: var(--scale); transform: translateY(-2px); box-shadow: var(--shadow); }
+.song.selected { border-color: var(--accent); background: var(--accent-soft); }
+.song-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  background: var(--accent-soft);
+}
+.song-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.song-text strong { font-size: 0.96rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; }
+.song-text small { color: var(--muted); font-weight: 400; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--muted);
+}
+.badge.level-beginner { background: var(--accent-soft); color: var(--accent-strong); }
+.badge.level-easy { background: #e3f4f1; color: #2f7d6f; }
+.badge.level-intermediate { background: #fdf0dc; color: #a2672a; }
+
 /* Image */
-.image-view { margin-top: 8px; overflow-x: auto; }
-.image-view canvas { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--border); }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.samples .hint { margin: 0; }
+.sample { padding: 4px 14px 4px 4px; }
+.sample img { width: 56px; height: 36px; object-fit: cover; object-position: left top; border-radius: 8px; background: white; }
+.image-view { margin-top: 12px; overflow-x: auto; }
+.image-view canvas { max-width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); }
 .drop-target { outline: 3px dashed var(--accent); outline-offset: 4px; }
 
 /* Piano */
-.piano-card { padding: 8px; overflow-x: auto; }
+.piano-card { padding: 12px; overflow-x: auto; }
 .piano {
   position: relative;
   display: flex;
-  height: 170px;
+  height: 180px;
   min-width: 720px;
   user-select: none;
   touch-action: manipulation;
 }
-.key { padding: 0; border-radius: 0 0 6px 6px; min-height: 0; transition: background 0.08s; }
+/* The keys keep the app's original look: plain white and black keys,
+   light blue for scale notes, light red for the root. */
+.key { padding: 0; min-height: 0; border-radius: 0 0 6px 6px; transition: background 0.08s; box-shadow: none; font-weight: 400; }
+.key:hover { background: inherit; }
+.key:active { transform: none; }
 .key.white {
   flex: 1;
   height: 100%;
@@ -141,24 +321,33 @@ kbd {
   background: #1f2937;
   border: 1px solid #111827;
 }
-.key .label { font-size: 0.7rem; color: var(--muted); pointer-events: none; }
+.key .label { font-size: 0.7rem; color: #5b6472; pointer-events: none; }
 .key.white.in-scale { background: #dbeafe; }
 .key.white.root { background: #fee2e2; }
-.key.black.in-scale { background: var(--scale); }
-.key.black.root { background: var(--root); }
-.key.white.in-scale .label, .key.white.root .label { color: var(--text); font-weight: 600; }
+.key.black.in-scale { background: #3b82f6; }
+.key.black.root { background: #dc2626; }
+.key.white.in-scale .label, .key.white.root .label { color: #111827; font-weight: 600; }
 .key.active.white { background: #93c5fd; }
 .key.active.black { background: #60a5fa; }
 
-.settings summary { cursor: pointer; font-weight: 600; }
-.settings .toolbar { margin-top: 10px; }
+.settings summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.settings summary::before { content: "⚙️"; }
+.settings summary::-webkit-details-marker { display: none; }
+.settings[open] summary { margin-bottom: 4px; }
+.settings .toolbar { margin-top: 12px; }
+#ios-hint { margin: 0; }
 
-footer { text-align: center; color: var(--muted); font-size: 0.85rem; padding: 16px; }
-footer a { color: var(--accent); }
-footer p { margin: 4px 0; }
+footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 12px 16px 32px; line-height: 1.6; }
+footer a { color: var(--accent-strong); text-decoration: none; font-weight: 500; }
+footer a:hover { text-decoration: underline; }
+footer p { margin: 0; }
 
 @media (max-width: 600px) {
-  main { padding: 8px; gap: 8px; }
-  .tabs button { padding: 6px 4px; font-size: 0.9rem; }
-  .piano { height: 140px; }
+  main { padding: 12px 10px; gap: 12px; }
+  .card { padding: 14px; border-radius: 18px; }
+  .tagline { display: none; }
+  .tabs button { padding: 6px 2px; font-size: 0.84rem; gap: 3px; }
+  .segmented button { padding: 6px 8px; }
+  .piano { height: 150px; }
+  .song-grid { grid-template-columns: 1fr; }
 }
