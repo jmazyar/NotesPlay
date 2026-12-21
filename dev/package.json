@@ -1,0 +1,15 @@
+{
+  "name": "notescale-player-dev",
+  "private": true,
+  "description": "Tools for developing NoteScale Player. The app itself (in ../web) needs no build step.",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "screenshots": "node tests/screenshots.mjs ../docs/screenshots",
+    "assets": "node tools/make-assets.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

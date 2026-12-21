@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NoteScale Player</title>
+  <meta name="description" content="Read notes from a photo and play them, or play the piano and see the notes on the staff. Scales, modes and more.">
+  <meta name="theme-color" content="#1e3a8a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+  <!-- Libraries, saved in this repository so the app also works offline -->
+  <script src="vendor/tone.js"></script>
+  <script src="vendor/vexflow.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <h1><img src="icons/icon.svg" alt="" width="28" height="28"> NoteScale Player</h1>
+    <button id="install" class="ghost" hidden>Install app</button>
+  </header>
+
+  <main>
+    <!-- The staff: every mode writes its notes here -->
+    <section class="card staff-card">
+      <div class="toolbar">
+        <button id="play" class="primary" title="Play the notes on the staff">▶ Play</button>
+        <button id="stop" title="Stop">■ Stop</button>
+        <label>Tempo <input id="tempo" type="number" min="30" max="240" step="5" value="100"> BPM</label>
+        <label>Clef
+          <select id="clef">
+            <option value="treble">Treble</option>
+            <option value="bass">Bass</option>
+          </select>
+        </label>
+        <label class="check"><input id="names" type="checkbox" checked> Note names</label>
+        <span class="spacer"></span>
+        <button id="undo" title="Remove the last note">↶ Undo</button>
+        <button id="clear" title="Remove all notes">Clear</button>
+      </div>
+      <div id="staff" class="staff" aria-label="Music staff"></div>
+      <p id="scale-guess" class="hint"></p>
+    </section>
+
+    <!-- Three ways to put notes on the staff -->
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="keyboard" aria-selected="true">🎹 Keyboard</button>
+      <button role="tab" data-tab="scales" aria-selected="false">🎼 Scales</button>
+      <button role="tab" data-tab="image" aria-selected="false">📷 Image</button>
+    </nav>
+
+    <section class="card tab-panel" data-panel="keyboard">
+      <div class="toolbar">
+        <span>Note length</span>
+        <div class="segmented" id="duration">
+          <button data-value="w" title="Whole note">Whole</button>
+          <button data-value="h" title="Half note">Half</button>
+          <button data-value="q" class="selected" title="Quarter note">♩ Quarter</button>
+          <button data-value="8" title="Eighth note">♪ Eighth</button>
+        </div>
+        <label class="check"><input id="write" type="checkbox" checked> Write notes to the staff</label>
+      </div>
+      <p class="hint">Click or tap the keys below. On a computer keyboard, use
+        <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd>…
+        (white keys on the middle row, black keys above). <kbd>X</kbd> / <kbd>C</kbd> change octave:
+        now <strong id="octave">C4</strong>.</p>
+    </section>
+
+    <section class="card tab-panel" data-panel="scales" hidden>
+      <div class="toolbar">
+        <label>Root <select id="root"></select></label>
+        <label>Scale <select id="scale"></select></label>
+        <label>Octave <select id="scale-octave">
+          <option value="3">3</option><option value="4" selected>4</option><option value="5">5</option>
+        </select></label>
+        <button id="scale-write" class="primary">Write to staff</button>
+        <button id="scale-play">▶ Play scale</button>
+      </div>
+      <p class="pattern">Pattern: <strong id="pattern"></strong> <span class="hint">(W = whole step, H = half step, 3H = three half steps)</span></p>
+      <p class="hint">The keyboard shows the scale: <span class="swatch root"></span> root,
+        <span class="swatch in-scale"></span> other scale notes.</p>
+    </section>
+
+    <section class="card tab-panel" data-panel="image" hidden>
+      <div class="toolbar">
+        <label class="button primary">📷 Take photo
+          <input id="camera" type="file" accept="image/*" capture="environment" hidden>
+        </label>
+        <label class="button">🖼️ Choose image
+          <input id="file" type="file" accept="image/*" hidden>
+        </label>
+        <button id="sample">Try a sample</button>
+        <label>Clef in image
+          <select id="image-clef">
+            <option value="auto">Detect</option>
+            <option value="treble">Treble</option>
+            <option value="bass">Bass</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint">You can also drop an image here or paste a screenshot (<kbd>Ctrl</kbd>+<kbd>V</kbd>).
+        Works best with printed music that is sharp, straight and well lit, one melody per staff.
+        Everything happens on your device: the picture is not uploaded.</p>
+      <p id="image-status" class="status" role="status"></p>
+      <div class="image-view"><canvas id="image-canvas" hidden></canvas></div>
+    </section>
+
+    <!-- The piano is shared by all tabs -->
+    <section class="card piano-card">
+      <div id="piano"></div>
+    </section>
+
+    <details class="card settings">
+      <summary>Settings</summary>
+      <div class="toolbar">
+        <label>Reference A4 tuning <input id="tuning" type="number" min="400" max="480" step="1" value="440"> Hz</label>
+      </div>
+    </details>
+  </main>
+
+  <footer>
+    <a href="https://github.com/jmazyar/NoteScale-Player">Source on GitHub</a> ·
+    <a href="https://github.com/sponsors/jmazyar">Sponsor</a> ·
+    <span id="version">dev</span>
+  </footer>
+</body>
+</html>
