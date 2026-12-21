@@ -181,20 +181,23 @@ export async function playSong(song, { bpm = 100, from = 0, to = songLength(song
     later(time, () => onStep?.(index));
   }, events).start(0);
 
-  if (loop) {
-    // The transport jumps back to the loop's start; the count-in is only heard once.
-    transport.loop = true;
-    transport.loopStart = at(from);
-    transport.loopEnd = at(to);
-  } else {
-    transport.scheduleOnce((time) => {
-      later(time, () => {
-        stop();
-        onDone?.();
-      });
-    }, at(to) + 0.3);
-  }
+  // Looping, the transport jumps back to the loop's start (the count-in is only heard once),
+  // so it never reaches the end planned below. Looping can be switched while it plays (setLoop).
+  transport.loopStart = at(from);
+  transport.loopEnd = at(to);
+  transport.loop = loop;
+  transport.scheduleOnce((time) => {
+    later(time, () => {
+      stop();
+      onDone?.();
+    });
+  }, at(to) + 0.3);
   transport.start("+0.05");
+}
+
+/** Repeat what is playing now again and again (true), or let it end (false). */
+export function setLoop(on) {
+  if (part && typeof Tone !== "undefined") Tone.getTransport().loop = on;
 }
 
 /** Stop playing. Notes planned for later are cancelled too. */

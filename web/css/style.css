@@ -247,6 +247,10 @@ label.button.primary { color: var(--on-accent); }
 .more-items label { display: flex; flex-wrap: wrap; }
 .more-items input[type="number"] { width: 88px; }
 .more-items hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.speed-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.speed-row .segmented { flex: 1; }
+.speed-row .segmented button { justify-content: center; padding: 6px 8px; white-space: nowrap; }
+.speed-row .segmented button.selected { background: var(--pill); }
 .loop-range { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .loop-range input { width: 64px; }
 .transpose { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

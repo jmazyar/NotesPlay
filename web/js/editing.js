@@ -2,9 +2,9 @@
 // adding by tapping, copy and paste, and the keyboard shortcuts for all of it.
 import { DURATIONS, moveStep, inKey, baseDuration, isDotted, withDot, prettyName } from "./music.js";
 import { playNote } from "./audio.js";
-import { $, state, activePart, selectedEvent, selectedEvents, newLength, showToast } from "./app.js";
+import { $, state, activePart, selectedEvent, selectedEvents, newLength, showToast, speedLabel } from "./app.js";
 import { render, remember, undo, redo, keepNoteInView } from "./sheet.js";
-import { playStaff, stopStaff } from "./playback.js";
+import { playStaff, stopStaff, playsFromSelected } from "./playback.js";
 
 /** A tap on a note: select it (again: unselect). With Shift, select all notes up to it. */
 export function select(part, index, extend = false) {
@@ -80,8 +80,10 @@ export function renderEditBar() {
   $("#edit-bar").hidden = !event;
   $("#edit-hint").hidden = !!event;
   $("#write-bar").hidden = !!event; // while a note is selected, the edit bar sets its length
-  // With a note selected, Play starts at that note instead of the beginning.
-  $("#play").textContent = event && !$("#loop").checked ? "▶ Play from here" : "▶ Play";
+  // With a note selected, Play starts at that note instead of the beginning (see playRange).
+  // A speed other than the song's own is shown too, so it is not forgotten.
+  const from = event && playsFromSelected() ? "▶ Play from here" : "▶ Play";
+  $("#play").textContent = state.speed === 1 ? from : `${from} · ${speedLabel()}`;
   $("#paste").hidden = !clipboard;
   if (!event) return;
   const count = selectedEvents().length;

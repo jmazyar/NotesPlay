@@ -467,8 +467,8 @@ test("metronome and count-in", async () => {
 test("a loop plays its bars again and again", async () => {
   await openApp();
   for (const midi of [60, 62, 64, 65, 67, 69, 71, 72]) await page.click(`.key[data-midi="${midi}"]`); // two bars
-  await more();
-  await page.check("#loop");
+  await page.click("#loop"); // 🔁 Repeat, on the top bar
+  assert.equal(await page.getAttribute("#loop", "aria-pressed"), "true");
   assert.equal(await page.inputValue("#loop-to"), "2");
   await more();
   await page.fill("#loop-from", "2");
@@ -505,6 +505,20 @@ test("a selected note: Play starts from there", async () => {
   const seen = await page.evaluate(() => seen);
   assert.equal(seen[0], 5, `starts at the selected note: ${seen}`);
   assert.ok(seen.every((i) => i >= 5));
+  // With 🔁 Repeat on, it repeats from the selected note.
+  await page.click("#loop");
+  assert.equal((await page.textContent("#play")).trim(), "▶ Play from here");
+  await page.evaluate(() => (seen.length = 0));
+  await page.click("#play");
+  await page.waitForFunction(() => seen.filter((i) => i === 5).length >= 2, null, { timeout: 5000 }); // came round again
+  await page.click("#stop");
+  const repeated = await page.evaluate(() => seen);
+  assert.ok(repeated.every((i) => i >= 5), `repeats from the selected note: ${repeated}`);
+  // Repeat switched off while playing: it plays to the end and stops.
+  await page.click("#play");
+  await page.waitForFunction(() => nsp.state.playing);
+  await page.click("#loop");
+  await page.waitForFunction(() => !nsp.state.playing, null, { timeout: 5000 });
   await page.click('[data-edit="done"]');
   assert.equal((await page.textContent("#play")).trim(), "▶ Play");
   assert.deepEqual(errors, []);
@@ -555,11 +569,18 @@ test("the More menu: key, moving all notes, and the speed", async () => {
   assert.equal(await events(), "D3 F#3 A3");
   await page.click("#undo");
   assert.equal(await events(), "D4 F#4 A4");
-  // Slow plays at half the song's tempo; the tempo itself stays.
+  // Half speed plays at half the song's tempo; the tempo itself stays, and Play shows the speed.
+  await more();
   await page.click('#speed [data-speed="0.5"]');
   assert.equal(await page.evaluate(() => nsp.state.speed), 0.5);
-  await more();
   assert.equal(await page.inputValue("#tempo"), "100");
+  assert.equal((await page.textContent("#play")).trim(), "▶ Play · ½×");
+  // Faster than the song, too.
+  await page.click('#speed [data-speed="1.5"]');
+  assert.equal(await page.evaluate(async () => (await import("/js/app.js")).playBpm()), 150);
+  assert.equal((await page.textContent("#play")).trim(), "▶ Play · 1½×");
+  await page.click('#speed [data-speed="1"]');
+  assert.equal((await page.textContent("#play")).trim(), "▶ Play");
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -1080,6 +1101,7 @@ test("changing the speed while playing along keeps playing along", async () => {
   for (const midi of [60, 62, 64, 65]) await page.click(`.key[data-midi="${midi}"]`);
   await page.click("#practice");
   await page.click("#practice-along");
+  await more();
   await page.click('#speed [data-speed="0.5"]');
   assert.equal(await page.evaluate(() => nsp.state.speed), 0.5);
   assert.equal(await page.getAttribute("#practice", "aria-pressed"), "true");

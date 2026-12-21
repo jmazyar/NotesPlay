@@ -36,11 +36,7 @@
           <button id="play" class="primary">▶ Play</button>
           <button id="stop" aria-label="Stop">■<span class="wide"> Stop</span></button>
         </div>
-        <div class="segmented" id="speed" role="group" aria-label="Speed">
-          <button data-speed="0.5" aria-label="Slow">🐢<span class="wide"> Slow</span></button>
-          <button data-speed="0.75" aria-label="Medium"><span class="wide">Medium</span><span class="narrow">¾</span></button>
-          <button data-speed="1" class="selected" aria-label="Normal"><span class="wide">Normal</span><span class="narrow">1×</span></button>
-        </div>
+        <button id="loop" class="toggle" aria-pressed="false" aria-label="Repeat">🔁<span class="wide"> Repeat</span></button>
         <details class="menu" id="practice-menu">
           <summary id="practice" class="button toggle" aria-pressed="false" aria-label="Practice">🎯<span class="wide"> Practice</span></summary>
           <div class="menu-items practice-items">
@@ -60,13 +56,22 @@
             <summary class="button" aria-label="More options">⋯<span class="wide"> More</span></summary>
             <div class="menu-items more-items">
               <p class="menu-title">Playing</p>
-              <label>Song speed <input id="tempo" type="number" min="30" max="240" step="5" value="100"> beats/min</label>
+              <div class="speed-row">
+                <span>Speed</span>
+                <div class="segmented" id="speed" role="group" aria-label="Speed">
+                  <button data-speed="0.5" aria-label="Half speed">🐢 ½×</button>
+                  <button data-speed="0.75" aria-label="Three quarter speed">¾×</button>
+                  <button data-speed="1" class="selected" aria-label="Normal speed">1×</button>
+                  <button data-speed="1.25" aria-label="One and a quarter speed">1¼×</button>
+                  <button data-speed="1.5" aria-label="One and a half speed">🐇 1½×</button>
+                </div>
+              </div>
+              <label>Song tempo <input id="tempo" type="number" min="30" max="240" step="5" value="100"> beats/min</label>
               <label class="check"><input id="metronome" type="checkbox"> Metronome</label>
               <label class="check"><input id="count-in" type="checkbox"> Count in</label>
-              <label class="check"><input id="loop" type="checkbox"> Loop</label>
-              <span id="loop-range" class="loop-range" hidden>bars
-                <input id="loop-from" type="number" min="1" value="1" aria-label="First bar of the loop"> to
-                <input id="loop-to" type="number" min="1" value="1" aria-label="Last bar of the loop"></span>
+              <span id="loop-range" class="loop-range" hidden>🔁 Repeat bars
+                <input id="loop-from" type="number" min="1" value="1" aria-label="First bar to repeat"> to
+                <input id="loop-to" type="number" min="1" value="1" aria-label="Last bar to repeat"></span>
               <p class="menu-title">Staff</p>
               <label class="check"><input id="names" type="checkbox" checked> Note names</label>
               <label class="check"><input id="colours" type="checkbox"> Colour notes</label>
@@ -149,7 +154,7 @@
         <button data-edit="done" class="primary">Done</button>
       </div>
       <p id="tip" class="tip" role="status" hidden></p>
-      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to write a note there, or play the piano. For a chord, hold a key and press the others. Tap a note to change it.</p>
+      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to write a note there, or play the piano. For a chord, hold a key and press the others. Tap a note to change it, or to play from there.</p>
       <p id="scale-guess" class="hint"></p>
     </section>
 

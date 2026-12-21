@@ -5,7 +5,7 @@
 //   app.js       the shared state, `$`, toasts and small helpers
 //   sheet.js     the staff: drawing, putting a song on it, undo/redo, saving, staff options
 //   editing.js   selecting and changing notes, copy/paste, keyboard shortcuts
-//   playback.js  Play, Stop, speed and loop       practice.js  🎯 Wait for me, Play along
+//   playback.js  Play, Stop, Repeat, speed        practice.js  🎯 Wait for me, Play along
 //   keyboard.js  the piano writes notes; USB keyboards
 //   tabs.js      the tab bar and Scales           songs-tab.js  the Songs tab and My songs
 //   image-tab.js reading pictures                 sharing.js    links, print, downloads

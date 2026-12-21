@@ -1,14 +1,14 @@
-// playback.js — playing the staff: ▶ Play and ■ Stop, the speed, the count-in and the loop's bars.
+// playback.js — playing the staff: ▶ Play and ■ Stop, 🔁 Repeat and its bars, the speed and the count-in.
 import { DURATIONS, toMidi } from "./music.js";
 import { timeline, isEmpty, songLength, barStarts } from "./song.js";
-import { playSong, stop } from "./audio.js";
-import { $, state, selectedEvent, playBpm } from "./app.js";
+import { playSong, stop, setLoop } from "./audio.js";
+import { $, state, selectedEvent, playBpm, looping, showToast } from "./app.js";
 import { showPlaying, keepPlayingInView } from "./sheet.js";
 import { renderEditBar } from "./editing.js";
 import { endPractice, playingAlong, startPractice } from "./practice.js";
 import { piano } from "./keyboard.js";
 
-/** Play the staff (from the selected note, or the loop's bars), lighting up each note and key. */
+/** Play the staff (see playRange), lighting up each note and key. */
 export function playStaff() {
   if (isEmpty(state.song)) return;
   endPractice();
@@ -17,7 +17,7 @@ export function playStaff() {
   playSong(state.song, {
     bpm: playBpm(),
     ...playRange(),
-    loop: $("#loop").checked,
+    loop: looping(),
     metronome: $("#metronome").checked,
     countIn: $("#count-in").checked,
     onCount: showCount,
@@ -45,12 +45,28 @@ export function showCount(n) {
   if (n != null) $("#count").textContent = n;
 }
 
-/** The bars to loop or practise ("bars 2 to 4"), in beats: { from, to }. All of it when Loop is off. */
-export function playRange() {
-  if (!$("#loop").checked) return { from: selectedStart(), to: songLength(state.song) };
+/** The bars to repeat ("bars 2 to 4"), in beats: { from, to }. The whole song while 🔁 Repeat is off. */
+function loopBars() {
+  const end = songLength(state.song);
+  if (!looping()) return { from: 0, to: end };
   const starts = barStarts(state.song);
   const first = Number($("#loop-from").value) - 1, last = Number($("#loop-to").value);
-  return { from: starts[first] ?? 0, to: starts[last] ?? songLength(state.song) };
+  return { from: starts[first] ?? 0, to: starts[last] ?? end };
+}
+/** True when Play starts at the selected note: there is one, inside the bars that play. */
+export function playsFromSelected() {
+  if (!selectedEvent()) return false;
+  const { from, to } = loopBars(), at = selectedStart();
+  return at >= from - 1e-9 && at < to - 1e-9;
+}
+/**
+ * What Play plays, and practice practises, in beats: { from, to }. The bars to repeat (or the
+ * whole song), from the selected note on when there is one in them ("Play from here").
+ * Repeating, it goes back to that note each time.
+ */
+export function playRange() {
+  const bars = loopBars();
+  return playsFromSelected() ? { from: selectedStart(), to: bars.to } : bars;
 }
 /** Where the selected note starts, in beats: playing starts there ("Play from here"). 0 when none is. */
 function selectedStart() {
@@ -58,12 +74,12 @@ function selectedStart() {
   const { part, index } = state.selected;
   return state.song.parts[part].events.slice(0, index).reduce((sum, e) => sum + DURATIONS[e.duration].beats, 0);
 }
-/** Keep the loop's bars inside the song (and the whole song while Loop is off). */
+/** Keep the bars to repeat inside the song (and the whole song while 🔁 Repeat is off). */
 export function updateLoopRange() {
   const bars = barStarts(state.song).length;
   const from = $("#loop-from"), to = $("#loop-to");
   from.max = to.max = bars;
-  if (!$("#loop").checked || Number(to.value) > bars || !Number(to.value)) to.value = bars;
+  if (!looping() || Number(to.value) > bars || !Number(to.value)) to.value = bars;
   from.value = Math.min(Math.max(1, Number(from.value) || 1), Number(to.value));
 }
 
@@ -74,20 +90,26 @@ export function setUpPlayback() {
     button.addEventListener("click", () => {
       state.speed = Number(button.dataset.speed);
       for (const b of document.querySelectorAll("#speed button")) b.classList.toggle("selected", b === button);
+      renderEditBar(); // the Play button shows the speed
       // The new speed at once (playing along starts again from its beginning).
       if (playingAlong()) startPractice("along");
       else if (state.playing) playStaff();
     });
   }
-  $("#loop").addEventListener("change", () => {
-    $("#loop-range").hidden = !$("#loop").checked;
+  $("#loop").addEventListener("click", () => {
+    const on = !looping();
+    $("#loop").setAttribute("aria-pressed", on);
+    $("#loop-range").hidden = !on;
     updateLoopRange();
-    renderEditBar(); // "Play from here" only plays from the note when not looping
+    renderEditBar(); // "Play from here" only when the selected note is in the bars to repeat
+    if (state.playing && !playingAlong()) setLoop(on); // what plays now repeats, or ends
+    if (on) showToast("Repeat is on. Choose which bars in ⋯ More.");
   });
   for (const id of ["#loop-from", "#loop-to"]) {
     $(id).addEventListener("change", () => {
       if (Number($("#loop-to").value) < Number($("#loop-from").value)) $("#loop-to").value = $("#loop-from").value;
       updateLoopRange();
+      renderEditBar();
     });
   }
 }

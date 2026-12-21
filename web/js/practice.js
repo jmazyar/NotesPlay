@@ -1,12 +1,12 @@
 // practice.js — 🎯 Practice, two ways, for the right hand (the top staff), the left hand or both:
 //   Wait for me: the app shows a note and waits until you play it, then the next.
 //   Play along:  the music plays without your hand; you play it in time and get a score.
-// Both keep to the loop's bars when Loop is on.
+// Both keep to the bars to repeat when 🔁 Repeat is on.
 import { toMidi, prettyName } from "./music.js";
 import { timeline, isEmpty } from "./song.js";
 import { playSong } from "./audio.js";
 import { starsFor, recordScore } from "./library.js";
-import { $, state, playBpm, showToast, closeOnClickOutside } from "./app.js";
+import { $, state, playBpm, showToast, closeOnClickOutside, looping } from "./app.js";
 import { render, showPlaying, keepPlayingInView } from "./sheet.js";
 import { stopStaff, showCount, playRange } from "./playback.js";
 import { piano } from "./keyboard.js";
@@ -135,11 +135,11 @@ function finishPlayAlong() {
   const score = Math.round((100 * hit) / total);
   const stars = starsFor(score);
   // A best score counts for the whole song only, not for a few looped bars.
-  const best = state.songId != null && !$("#loop").checked && recordScore(state.songId, score);
+  const best = state.songId != null && !looping() && recordScore(state.songId, score);
   showHint(
     `${"⭐".repeat(stars) || "🙂"} ${score}%: ${hit} of ${total} notes on time.` +
       (best ? " A new best!" : "") +
-      (stars < 3 ? " Try it on 🐢 Slow." : ""),
+      (stars < 3 ? " Try it slower: ⋯ More → Speed." : ""),
     true
   );
   renderScores();

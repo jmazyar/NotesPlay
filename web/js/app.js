@@ -14,7 +14,7 @@ export const state = {
   dotted: false, // new notes are dotted (one and a half times as long)
   scaleNotes: [], // the scale chosen on the Scales tab
   playing: false, // the staff is playing
-  speed: 1, // Slow 0.5, Medium 0.75 or Normal 1: a part of the song's tempo
+  speed: 1, // a part of the song's tempo: 0.5 (🐢 half) … 1 (the song's own) … 1.5
   writeHand: 0, // the staff new notes go to: 0 the top (right hand), 1 the bottom (left hand)
   songId: null, // the sample song or "My song" on the staff, if any: scores are kept per song
 };
@@ -30,8 +30,12 @@ export const selectedEvents = () =>
 export const newLength = () => withDot(state.duration, state.dotted);
 /** The song's own tempo, in beats a minute ("Normal" speed); links and files keep this one. */
 export const bpm = () => Number($("#tempo").value) || 100;
-/** How fast it plays: Slow, Medium or Normal, a part of the song's tempo. */
+/** How fast it plays: the song's tempo times the chosen speed (½× … 1½×). */
 export const playBpm = () => Math.max(20, Math.round(bpm() * state.speed));
+/** The speed as shown on buttons: "½×", "1¼×"… */
+export const speedLabel = (speed = state.speed) => ({ 0.5: "½×", 0.75: "¾×", 1.25: "1¼×", 1.5: "1½×" })[speed] ?? `${speed}×`;
+/** 🔁 Repeat is on: the chosen bars play again and again. */
+export const looping = () => $("#loop").getAttribute("aria-pressed") === "true";
 
 /** A short message at the bottom of the screen. */
 let toastTimer;
