@@ -14,11 +14,13 @@
 //   6. Every blob that is note-head sized is a note. Its height on the staff
 //      gives its pitch; hollow or filled, stem, flag and a dot after it give its length;
 //      a sharp, flat or natural just left of it, or the key signature, changes it.
+//   7. Rests (silences) are the symbols left over that have a rest's shape.
 //
 // The input is an ImageData-like object { width, height, data } (RGBA bytes),
 // which is what canvas.getContext("2d").getImageData() gives you.
 
-import { LETTERS } from "./music.js";
+import { noteForStep } from "./music.js";
+import { toGray, findTilt, rotate, resize, binarize, median, countInk, fillSmallHoles, openRound, widestRow, components } from "./image.js";
 import { padParts } from "./song.js";
 
 const TARGET_SPACING = 20; // pixels between staff lines after resizing
@@ -98,6 +100,7 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
       if (bw < 0.75 * s || bw > 2 * s) continue; // wrong width for a note head
       if (bh < 0.55 * s || bh > 4.6 * s) continue; // wrong height
       if (b.area / (bw * bh) < 0.5) continue; // not solid enough
+      if (bh < 1.4 * s && isSquareBar(page, b, s)) continue; // a whole or half rest: heads are round
 
       // Heads stacked in a chord touch each other: split the blob by height.
       // Each part must be as wide as a head (a stem with a flag is narrower).
@@ -113,15 +116,23 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
       }
     }
 
+    // Rests: symbols with the shape of a rest. In a blurry photo the thick middle of a
+    // quarter rest can look like a head: a head inside a rest is not a note.
+    const rests = findRests(page, shapes, staff);
+    const inRest = (h) => rests.some((r) => h.cx >= r.x0 && h.cx <= r.x1 && h.cy >= r.y0 && h.cy <= r.y1);
+    heads.splice(0, heads.length, ...heads.filter((h) => !inRest(h)));
+
     for (const head of heads) head.stem = findStem(page, head, s);
-    const notes = heads.filter((head) => {
+    // A piece of a beam where it meets a stem can look like a head: a thick bar goes on beside it.
+    const candidates = heads.filter((head) => !isBeamPiece(page, head, s));
+    const notes = candidates.filter((head) => {
       // A sharp or natural has long strokes on both sides of its middle: not a note.
       if (head.stem?.bothSides) return false;
       // A flat looks like a tiny note whose stem is on the left and goes up: not a note.
       if (head.stem && head.stem.side === "left" && head.stem.up) return false;
       // The flag of an eighth note whose stem goes up hangs from the top of the stem and
       // can look like a head there. It shares its stem with the real note far below.
-      return !isFlagOf(head, heads, s);
+      return !isFlagOf(head, candidates, s);
     });
 
     // Accidentals just left of each head, and the key signature after the clef
@@ -135,18 +146,24 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
       const base = noteForStep(head.step, staff.clef);
       const accidental = head.accidental ?? staff.key[base.letter] ?? "";
       const hollow = isHollow(page, head, s);
-      const flag = head.stem && hasFlagOrBeam(page, head.stem, s);
-      head.duration = hollow ? (head.stem ? "h" : "w") : flag ? "8" : "q";
+      const flags = head.stem && !hollow ? countFlags(page, head.stem, s) : 0; // 1: eighth, 2: sixteenth
+      head.duration = hollow ? (head.stem ? "h" : "w") : flags >= 2 ? "16" : flags === 1 ? "8" : "q";
       if (hasDot(page, head, s)) head.duration += "."; // dotted: one and a half times as long
       head.note = { ...base, accidental: accidental === "n" ? "" : accidental, duration: head.duration };
     }
 
+
     // Heads at (almost) the same x are played together as a chord.
     staff.heads = notes;
+    staff.rests = rests;
     staff.events = [];
     let chord = null;
-    for (const head of notes) {
-      if (chord && Math.abs(head.cx - chord.cx) < 0.6 * s) {
+    const items = [...notes, ...rests].sort((a, b) => a.cx - b.cx || b.cy - a.cy);
+    for (const head of items) {
+      if (head.rest) {
+        chord = null;
+        staff.events.push({ notes: [], duration: head.duration });
+      } else if (chord && Math.abs(head.cx - chord.cx) < 0.6 * s) {
         chord.event.notes.push(head.note);
         // In a chord, one dotted head (the others' dots may touch the heads) makes it all dotted.
         if (head.duration.endsWith(".") && !chord.event.duration.endsWith(".")) chord.event.duration += ".";
@@ -178,7 +195,7 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
   // Rests only at the very end are not needed.
   for (const part of parts) while (part.events.length && part.events.at(-1).notes.length === 0) part.events.pop();
 
-  const count = staves.reduce((n, st) => n + st.events.length, 0);
+  const count = staves.reduce((n, st) => n + st.events.filter((e) => e.notes.length).length, 0);
   const message = count
     ? `Found ${count} note${count === 1 ? "" : "s"} on ${staves.length} staff line${staves.length === 1 ? "" : "s"}` +
       (partCount > 1 ? `, played as ${partCount} parts together.` : ".")
@@ -196,152 +213,6 @@ function joined(ink, w, upper, lower) {
     if (n >= 0.95 * (y1 - y0 + 1)) return true;
   }
   return false;
-}
-
-// ---------------------------------------------------------------------------
-// Pitch
-// ---------------------------------------------------------------------------
-
-// The note on the bottom line of each clef, as "diatonic number" = octave × 7 + letter index.
-const BOTTOM_LINE = { treble: 4 * 7 + 2 /* E4 */, bass: 2 * 7 + 4 /* G2 */ };
-
-function noteForStep(step, clef) {
-  const d = BOTTOM_LINE[clef] + step;
-  return { letter: LETTERS[((d % 7) + 7) % 7], accidental: "", octave: Math.floor(d / 7) };
-}
-
-// ---------------------------------------------------------------------------
-// Image basics
-// ---------------------------------------------------------------------------
-
-function toGray({ width, height, data }) {
-  const gray = new Float32Array(width * height);
-  for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
-    const a = data[p + 3] / 255; // transparent pixels count as white paper
-    const g = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
-    gray[i] = g * a + 255 * (1 - a);
-  }
-  return gray;
-}
-
-/**
- * How many degrees the staff lines are tilted (between -5 and 5).
- * For each angle we count the ink along slanted rows: at the right angle the
- * staff lines fall into very few rows, so the counts are "peaky".
- */
-function findTilt(ink, w, h) {
-  const points = [];
-  const step = Math.max(1, Math.round(Math.sqrt((w * h) / 400000))); // sample big pictures
-  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (ink[y * w + x]) points.push(x, y);
-  const peakiness = (degrees) => {
-    const t = Math.tan((degrees * Math.PI) / 180);
-    const rows = new Float64Array(h + w);
-    for (let i = 0; i < points.length; i += 2) {
-      const r = Math.round(points[i + 1] - points[i] * t + w * 0.1);
-      if (r >= 0 && r < rows.length) rows[r]++;
-    }
-    let sum = 0;
-    for (const v of rows) sum += v * v;
-    return sum;
-  };
-  let best = 0, bestScore = peakiness(0) * 1.02; // prefer "not tilted" when it is close
-  for (let a = -5; a <= 5.001; a += 0.25) {
-    const score = peakiness(a);
-    if (score > bestScore) { best = a; bestScore = score; }
-  }
-  // Fine-tune around the best angle.
-  for (let a = best - 0.2; a <= best + 0.2001; a += 0.05) {
-    const score = peakiness(a);
-    if (score > bestScore) { best = a; bestScore = score; }
-  }
-  return Math.abs(best) < 0.1 ? 0 : best;
-}
-
-/** Turn a grayscale picture by -degrees around its centre (so a tilt of `degrees` becomes level). */
-function rotate(gray, w, h, degrees) {
-  const t = (degrees * Math.PI) / 180;
-  const cos = Math.cos(t), sin = Math.sin(t);
-  const cx = w / 2, cy = h / 2;
-  const out = new Float32Array(w * h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      // Where does this pixel come from in the tilted picture?
-      const sx = cos * (x - cx) - sin * (y - cy) + cx;
-      const sy = sin * (x - cx) + cos * (y - cy) + cy;
-      const x0 = Math.floor(sx), y0 = Math.floor(sy);
-      if (x0 < 0 || y0 < 0 || x0 >= w - 1 || y0 >= h - 1) { out[y * w + x] = 255; continue; }
-      const fx = sx - x0, fy = sy - y0, i = y0 * w + x0;
-      out[y * w + x] = (gray[i] * (1 - fx) + gray[i + 1] * fx) * (1 - fy) + (gray[i + w] * (1 - fx) + gray[i + w + 1] * fx) * fy;
-    }
-  return out;
-}
-
-/** Resize a grayscale picture by `factor` (smooth, "bilinear"). At most ~6 million pixels. */
-function resize(gray, w, h, factor) {
-  factor = Math.min(factor, Math.sqrt(6e6 / (w * h)));
-  const W = Math.max(1, Math.round(w * factor));
-  const H = Math.max(1, Math.round(h * factor));
-  const out = new Float32Array(W * H);
-  for (let y = 0; y < H; y++) {
-    const sy = Math.min(h - 1, Math.max(0, (y + 0.5) / factor - 0.5));
-    const y0 = Math.floor(sy), y1 = Math.min(h - 1, y0 + 1), fy = sy - y0;
-    for (let x = 0; x < W; x++) {
-      const sx = Math.min(w - 1, Math.max(0, (x + 0.5) / factor - 0.5));
-      const x0 = Math.floor(sx), x1 = Math.min(w - 1, x0 + 1), fx = sx - x0;
-      const top = gray[y0 * w + x0] * (1 - fx) + gray[y0 * w + x1] * fx;
-      const bottom = gray[y1 * w + x0] * (1 - fx) + gray[y1 * w + x1] * fx;
-      out[y * W + x] = top * (1 - fy) + bottom * fy;
-    }
-  }
-  return { gray: out, width: W, height: H };
-}
-
-/** Ink (1) where a pixel is clearly darker than its neighbourhood — copes with uneven light in photos. */
-function binarize(gray, w, h) {
-  const sum = integral(gray, w, h);
-  const r = Math.max(15, Math.round(Math.min(w, h) / 16));
-  const ink = new Uint8Array(w * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const mean = boxMean(sum, w, h, x, y, r);
-      const g = gray[y * w + x];
-      ink[y * w + x] = g < 70 || (g < mean * 0.82 && g < 200) ? 1 : 0;
-    }
-  }
-  return ink;
-}
-
-function integral(values, w, h) {
-  const sum = new Float64Array((w + 1) * (h + 1));
-  for (let y = 0; y < h; y++) {
-    let row = 0;
-    for (let x = 0; x < w; x++) {
-      row += values[y * w + x];
-      sum[(y + 1) * (w + 1) + x + 1] = sum[y * (w + 1) + x + 1] + row;
-    }
-  }
-  return sum;
-}
-
-function boxMean(sum, w, h, x, y, r) {
-  const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r);
-  const x1 = Math.min(w - 1, x + r), y1 = Math.min(h - 1, y + r);
-  const W = w + 1;
-  const total = sum[(y1 + 1) * W + x1 + 1] - sum[y0 * W + x1 + 1] - sum[(y1 + 1) * W + x0] + sum[y0 * W + x0];
-  return total / ((x1 - x0 + 1) * (y1 - y0 + 1));
-}
-
-function median(values) {
-  const v = [...values].sort((a, b) => a - b);
-  return v[Math.floor(v.length / 2)];
-}
-
-/** Number of ink pixels in a box. */
-function countInk({ img, w, h }, x0, y0, x1, y1) {
-  let n = 0;
-  for (let y = Math.max(0, Math.round(y0)); y <= Math.min(h - 1, Math.round(y1)); y++)
-    for (let x = Math.max(0, Math.round(x0)); x <= Math.min(w - 1, Math.round(x1)); x++) n += img[y * w + x];
-  return n;
 }
 
 // ---------------------------------------------------------------------------
@@ -414,134 +285,114 @@ function eraseStaffLines(img, w, h, staff) {
 }
 
 // ---------------------------------------------------------------------------
-// Shapes
+// Rests
 // ---------------------------------------------------------------------------
 
-/** Turn small enclosed white areas into ink. Returns a mask of what was filled. */
-function fillSmallHoles(img, w, h, maxArea, maxHeight) {
-  const seen = new Uint8Array(w * h);
-  const filledMask = new Uint8Array(w * h);
-  const stack = [];
-  const region = [];
-  for (let start = 0; start < w * h; start++) {
-    if (img[start] || seen[start]) continue;
-    let touchesBorder = false;
-    let top = h, bottom = 0;
-    region.length = 0;
-    stack.push(start);
-    seen[start] = 1;
-    while (stack.length) {
-      const p = stack.pop();
-      region.push(p);
-      const x = p % w, y = (p - x) / w;
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) touchesBorder = true;
-      if (y < top) top = y;
-      if (y > bottom) bottom = y;
-      if (x > 0 && !seen[p - 1] && !img[p - 1]) { seen[p - 1] = 1; stack.push(p - 1); }
-      if (x < w - 1 && !seen[p + 1] && !img[p + 1]) { seen[p + 1] = 1; stack.push(p + 1); }
-      if (y > 0 && !seen[p - w] && !img[p - w]) { seen[p - w] = 1; stack.push(p - w); }
-      if (y < h - 1 && !seen[p + w] && !img[p + w]) { seen[p + w] = 1; stack.push(p + w); }
+/**
+ * Find the rests on a staff among the symbols left after erasing the staff lines.
+ *   whole rest: a small solid bar hanging below a line
+ *   half rest: the same bar sitting on a line
+ *   quarter rest: a tall zigzag, about 3 spaces high
+ *   eighth rest: a dot with a thin stroke slanting down to the left, about 2 spaces high
+ *   sixteenth rest: the same with two dots, about 3 spaces high
+ * A small dot just after a rest makes it dotted.
+ */
+function findRests(page, shapes, staff) {
+  const s = staff.spacing;
+  const rests = [];
+  for (const shape of shapes) {
+    const sw = shape.x1 - shape.x0 + 1;
+    const sh = shape.y1 - shape.y0 + 1;
+    if (shape.x0 < staff.startX || shape.x1 > staff.x1) continue;
+    // Its place on the staff, in spaces above the bottom line.
+    const top = (staff.bottom - shape.y0) / s;
+    const bottom = (staff.bottom - shape.y1) / s;
+    if (top > 4.6 || bottom < -0.6) continue; // rests sit inside the staff
+    // Flats, naturals and sharps have small holes. (Blur can close a tiny one in a rest too.)
+    if (countHoles(page, shape) > 0.08 * s * s) continue;
+
+    const fill = shape.area / (sw * sh);
+    let duration = null;
+    if (sw >= 0.8 * s && sw <= 1.7 * s && sh >= 0.3 * s && sh <= 0.9 * s && fill > 0.8) {
+      // A bar: does a line touch its top (whole rest) or its bottom (half rest)?
+      const offTop = Math.abs(top - Math.round(top));
+      const offBottom = Math.abs(bottom - Math.round(bottom));
+      if (Math.min(offTop, offBottom) < 0.25) duration = offTop < offBottom ? "w" : "h";
+    } else if (sw >= 0.6 * s && sw <= 1.5 * s && sh >= 1.4 * s && sh <= 3.4 * s && fill > 0.25 && fill < 0.65) {
+      const profile = rowProfile(page, shape, s);
+      if (profile.twoStrokes > 0.3) continue; // a sharp: two strokes side by side
+      if (slantsDownLeft(profile, s)) duration = sh < 2.3 * s ? "8" : "16";
+      else if (sh >= 2.3 * s) duration = "q";
     }
-    if (!touchesBorder && region.length <= maxArea && bottom - top + 1 <= maxHeight) {
-      for (const p of region) { img[p] = 1; filledMask[p] = 1; }
-    }
+    if (!duration) continue;
+    if (hasRestDot(shapes, shape, s)) duration += ".";
+    rests.push({ rest: true, cx: (shape.x0 + shape.x1) / 2, cy: (shape.y0 + shape.y1) / 2, ...shape, duration });
   }
-  return filledMask;
+  return rests;
+}
+
+/** Are all four corners of the box filled with ink, like a rest's bar (a round head's are not)? */
+function isSquareBar({ img, w }, box, s) {
+  const size = Math.max(2, Math.round(0.2 * s));
+  const corners = [[box.x0, box.y0], [box.x1 - size + 1, box.y0], [box.x0, box.y1 - size + 1], [box.x1 - size + 1, box.y1 - size + 1]];
+  return corners.every(([cx, cy]) => {
+    let ink = 0;
+    for (let y = cy; y < cy + size; y++) for (let x = cx; x < cx + size; x++) ink += img[y * w + x] ? 1 : 0;
+    return ink > 0.7 * size * size;
+  });
+}
+
+/** How many hole pixels (filled in step 3) a symbol has. */
+function countHoles({ holes, w }, shape) {
+  let n = 0;
+  for (let y = shape.y0; y <= shape.y1; y++) for (let x = shape.x0; x <= shape.x1; x++) n += holes[y * w + x] ? 1 : 0;
+  return n;
+}
+
+/** The left and right edge of the ink in each row of a symbol, and how often a row has two strokes. */
+function rowProfile({ img, w }, shape, s) {
+  const rows = [];
+  let doubled = 0;
+  for (let y = shape.y0; y <= shape.y1; y++) {
+    let left = -1, right = -1, runs = 0, before = 0;
+    for (let x = shape.x0; x <= shape.x1; x++) {
+      const v = img[y * w + x];
+      if (v) {
+        if (left < 0) left = x;
+        right = x;
+        if (!before) runs++;
+      }
+      before = v;
+    }
+    if (left >= 0) rows.push({ left, right });
+    if (runs > 1) doubled++;
+  }
+  return { rows, twoStrokes: doubled / (shape.y1 - shape.y0 + 1) };
 }
 
 /**
- * Distance of every pixel to the nearest pixel where `isTarget` is true.
- * ("Chamfer" distance: steps cost 3 straight and 4 diagonal, so divide by 3 for pixels.)
+ * An eighth or sixteenth rest ends in one long thin stroke going down to the left, below
+ * its dots. (A quarter rest ends in a wide hook with only a short, straight tail.)
  */
-function distanceTo(isTarget, w, h) {
-  const INF = 1e9;
-  const d = new Float64Array(w * h);
-  for (let i = 0; i < w * h; i++) d[i] = isTarget(i) ? 0 : INF;
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      if (d[i] === 0) continue;
-      let v = d[i];
-      if (x > 0) v = Math.min(v, d[i - 1] + 3);
-      if (y > 0) {
-        v = Math.min(v, d[i - w] + 3);
-        if (x > 0) v = Math.min(v, d[i - w - 1] + 4);
-        if (x < w - 1) v = Math.min(v, d[i - w + 1] + 4);
-      }
-      d[i] = v;
-    }
-  for (let y = h - 1; y >= 0; y--)
-    for (let x = w - 1; x >= 0; x--) {
-      const i = y * w + x;
-      if (d[i] === 0) continue;
-      let v = d[i];
-      if (x < w - 1) v = Math.min(v, d[i + 1] + 3);
-      if (y < h - 1) {
-        v = Math.min(v, d[i + w] + 3);
-        if (x < w - 1) v = Math.min(v, d[i + w + 1] + 4);
-        if (x > 0) v = Math.min(v, d[i + w - 1] + 4);
-      }
-      d[i] = v;
-    }
-  return d;
+function slantsDownLeft({ rows }, s) {
+  let last = -1; // the last row wider than one stroke
+  rows.forEach((r, i) => r.right - r.left > 0.55 * s && (last = i));
+  const stroke = rows.slice(last + 1);
+  if (last < 0 || stroke.length < Math.max(0.6 * s, 0.3 * rows.length)) return false;
+  const first = stroke[Math.floor(stroke.length * 0.2)], end = stroke.at(-1); // (its top may still touch a dot)
+  return first.right - end.right >= 0.15 * s && first.left - end.left >= 0.1 * s;
 }
 
-/**
- * Morphological "opening" with a round brush of the given radius:
- * keep only the parts of the ink where a whole circle of that size fits.
- */
-function openRound(img, w, h, radius) {
-  const r3 = radius * 3; // in chamfer units
-  const toPaper = distanceTo((i) => !img[i], w, h);
-  const centers = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) centers[i] = toPaper[i] >= r3 ? 1 : 0;
-  const toCenter = distanceTo((i) => centers[i] === 1, w, h);
-  const out = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) out[i] = img[i] && toCenter[i] <= r3 ? 1 : 0;
-  return out;
-}
-
-/** The widest row of ink inside blob b between rows y0 and y1. */
-function widestRow(img, w, b, y0, y1) {
-  let best = 0;
-  for (let y = Math.max(b.y0, Math.round(y0)); y <= Math.min(b.y1, Math.round(y1)); y++) {
-    let n = 0;
-    for (let x = b.x0; x <= b.x1; x++) n += img[y * w + x];
-    best = Math.max(best, n);
-  }
-  return best;
-}
-
-/** Connected groups of ink pixels, with their bounding box and size. */
-function components(img, w, h) {
-  const label = new Int32Array(w * h);
-  const result = [];
-  const stack = [];
-  for (let start = 0; start < w * h; start++) {
-    if (!img[start] || label[start]) continue;
-    const c = { x0: w, y0: h, x1: 0, y1: 0, area: 0 };
-    label[start] = result.length + 1;
-    stack.push(start);
-    while (stack.length) {
-      const p = stack.pop();
-      const x = p % w, y = (p - x) / w;
-      c.area++;
-      if (x < c.x0) c.x0 = x;
-      if (x > c.x1) c.x1 = x;
-      if (y < c.y0) c.y0 = y;
-      if (y > c.y1) c.y1 = y;
-      for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-          const nx = x + dx, ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
-          const q = ny * w + nx;
-          if (img[q] && !label[q]) { label[q] = result.length + 1; stack.push(q); }
-        }
-      }
-    }
-    result.push(c);
-  }
-  return result;
+/** Is there a dot just right of the rest, level with its upper part? */
+function hasRestDot(shapes, rest, s) {
+  return shapes.some((d) => {
+    const dw = d.x1 - d.x0 + 1, dh = d.y1 - d.y0 + 1;
+    if (dw < 0.2 * s || dw > 0.65 * s || dh < 0.2 * s || dh > 0.65 * s) return false;
+    if (d.area / (dw * dh) < 0.55) return false; // round and solid
+    const gap = d.x0 - rest.x1;
+    const cy = (d.y0 + d.y1) / 2;
+    return gap > 0 && gap < 1 * s && cy >= rest.y0 - 0.5 * s && cy <= rest.y1;
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -604,7 +455,34 @@ function isHollow({ holes, w, h }, head, s) {
       }
     return n / total;
   };
-  return share(0.15, 0.25) > 0.2 || share(0.35, 0.35) > 0.1;
+  if (!(share(0.15, 0.25) > 0.2 || share(0.35, 0.35) > 0.1)) return false;
+  return !holeIsStrip({ holes, w, h }, head, s);
+}
+
+/**
+ * The filled-in gap between two beams also looks like a hole, but it is a long
+ * thin strip, much wider than the hole of a note head.
+ */
+function holeIsStrip({ holes, w, h }, head, s) {
+  let start = -1;
+  for (let dy = 0; dy <= 0.35 * s && start < 0; dy++)
+    for (const y of [Math.round(head.cy - dy), Math.round(head.cy + dy)])
+      for (let x = Math.round(head.cx - 0.3 * s); x <= head.cx + 0.3 * s && start < 0; x++)
+        if (y >= 0 && y < h && holes[y * w + x]) start = y * w + x;
+  if (start < 0) return false;
+  const seen = new Set([start]);
+  const stack = [start];
+  let left = Infinity, right = -Infinity;
+  while (stack.length) {
+    const p = stack.pop();
+    const x = p % w;
+    left = Math.min(left, x); right = Math.max(right, x);
+    if (right - left > 1.6 * s) return true; // a note's hole is less than one space wide
+    for (const q of [p - 1, p + 1, p - w, p + w]) {
+      if (q >= 0 && q < w * h && holes[q] && !seen.has(q) && Math.abs((q % w) - x) <= 1) { seen.add(q); stack.push(q); }
+    }
+  }
+  return false;
 }
 
 /**
@@ -699,20 +577,34 @@ function hasDot(page, head, s) {
   return false;
 }
 
-/** Is this "head" really the flag at the top of another note's up stem? */
-function isFlagOf(head, heads, s) {
-  if (!head.stem || head.stem.side !== "left" || head.stem.up) return false;
-  return heads.some(
-    (other) =>
-      other !== head &&
-      other.stem?.side === "right" &&
-      other.stem.up &&
-      Math.abs(other.stem.x - head.stem.x) <= 0.3 * s &&
-      other.cy > head.cy + 1.5 * s
-  );
+/** Does a thick bar of ink (a beam) go on sideways from this "head"? A real head has space beside it. */
+function isBeamPiece(page, head, s) {
+  const y0 = head.cy - 0.25 * s, y1 = head.cy + 0.25 * s;
+  const area = (1.25 * s + 1) * (0.5 * s + 1);
+  const right = countInk(page, head.x1 + 0.25 * s, y0, head.x1 + 1.5 * s, y1);
+  const left = countInk(page, head.x0 - 1.5 * s, y0, head.x0 - 0.25 * s, y1);
+  return Math.max(left, right) > 0.7 * area;
 }
 
-/** Eighth notes have a flag or a beam at the far end of the stem. */
+/**
+ * Is this "head" really the flag (or two flags) at the far end of another note's
+ * stem? A real chord note on the same stem is never that close to the stem's tip:
+ * the stem goes on for about three spaces after the last note.
+ */
+function isFlagOf(head, heads, s) {
+  return heads.some((other) => {
+    const stem = other.stem;
+    if (other === head || !stem || Math.abs(other.cy - head.cy) < 1.2 * s) return false;
+    if (stem.x < head.x0 - 0.4 * s || stem.x > head.x1 + 0.4 * s) return false; // not on this stem
+    if (head.cx < stem.x) return false; // flags hang right of the stem; a head left of it is a real note
+    const fromTip = stem.up ? head.cy - stem.top : stem.bottom - head.cy;
+    const otherFromTip = stem.up ? other.cy - stem.top : stem.bottom - other.cy;
+    const beyond = stem.up ? head.cy < other.cy : head.cy > other.cy;
+    // The real note is the one far from the tip; the flag is the one near it.
+    return beyond && fromTip < 2 * s && otherFromTip > 2.4 * s;
+  });
+}
+
 /** The stem is a few pixels wide: its left and right edge, where it is narrowest. */
 function stemEdges({ img, w }, stem) {
   let best = { left: stem.x, right: stem.x, width: Infinity };
@@ -725,14 +617,38 @@ function stemEdges({ img, w }, stem) {
   return best;
 }
 
-function hasFlagOrBeam(page, stem, s) {
+/**
+ * How many flags or beams are at the far end of the stem: 0 (quarter note),
+ * 1 (eighth) or 2 (sixteenth). Columns just beside the stem cross each beam or
+ * flag once, so the thick pieces of ink in such a column are counted.
+ */
+function countFlags(page, stem, s) {
+  const { img, holes, w, h } = page;
   const { left, right } = stemEdges(page, stem);
   const tip = stem.up ? stem.top : stem.bottom;
-  const y0 = stem.up ? tip : tip - 1.6 * s;
-  const y1 = stem.up ? tip + 1.6 * s : tip;
+  // Look a little past the tip: a stem can seem to end at the gap between two beams.
+  const y0 = Math.max(0, Math.round(stem.up ? tip - 0.9 * s : tip - 2.2 * s));
+  const y1 = Math.min(h - 1, Math.round(stem.up ? tip + 2.2 * s : tip + 0.9 * s));
   const inkRight = countInk(page, right + 2, y0, right + 1.1 * s, y1);
   const inkLeft = countInk(page, left - 1.1 * s, y0, left - 2, y1);
-  return Math.max(inkRight, inkLeft) > 0.25 * s * s;
+  if (Math.max(inkRight, inkLeft) <= 0.25 * s * s) return 0;
+  const toRight = inkRight >= inkLeft;
+  let most = 1;
+  for (const d of [0.3, 0.45, 0.6, 0.75]) {
+    const x = Math.round(toRight ? right + 1 + d * s : left - 1 - d * s);
+    if (x < 0 || x >= w) continue;
+    let pieces = 0, run = 0;
+    for (let y = y0; y <= y1 + 1; y++) {
+      // The white gap between two beams or flags was filled like a note's hole: keep it white.
+      if (y <= y1 && img[y * w + x] && !holes[y * w + x]) run++;
+      else {
+        if (run >= 0.2 * s) pieces++;
+        run = 0;
+      }
+    }
+    most = Math.max(most, pieces);
+  }
+  return Math.min(most, 2);
 }
 
 // ---------------------------------------------------------------------------

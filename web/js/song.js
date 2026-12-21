@@ -3,19 +3,54 @@
 // A song has one or more parts (staves) that play at the same time, like the
 // right and left hand of piano music:
 //
-//   song  = { parts: [ part, part, ... ] }
+//   song  = { parts: [ part, part, ... ], time, pickup }
 //   part  = { clef: "treble" | "bass", events: [ event, event, ... ] }
-//   event = { notes: [ note, ... ], duration: "w" | "h" | "q" | "8" }
+//   event = { notes: [ note, ... ], duration: "w" | "h" | "q" | "8" | "16" }
 //           (a "." after the duration makes it dotted: "q." lasts 1½ beats)
 //
 // An event with one note is a single note, with more notes a chord, and with
 // no notes a rest (silence). The events of a part follow one after another.
+//
+// time is the time signature, { beats: 3, unit: 4 } for 3/4: three quarter notes in
+// every bar (4/4 when missing). pickup is how many beats come before the first full
+// bar, like the "Hap-py" before "birth-day" (0 when missing).
 import { DURATIONS, toMidi } from "./music.js";
 
 export const beatsOf = (event) => DURATIONS[event.duration].beats;
 
-export function emptySong(clef = "treble") {
-  return { parts: [{ clef, events: [] }] };
+export function emptySong(clef = "treble", time) {
+  return { parts: [{ clef, events: [] }], ...(time && { time }) };
+}
+
+export const TIME_SIGNATURES = ["2/4", "3/4", "4/4", "6/8"];
+
+/** The time signature, { beats, unit }. */
+export const timeOf = (song) => song.time ?? { beats: 4, unit: 4 };
+
+/** How many beats (quarter notes) one bar lasts: 3 in 3/4, 3 in 6/8 (six eighths). */
+export const barLength = (song) => (timeOf(song).beats * 4) / timeOf(song).unit;
+
+/** The beat you count and the metronome clicks: a quarter, or a dotted quarter in 6/8. */
+export const countLength = (song) => (timeOf(song).unit === 8 ? 1.5 : 4 / timeOf(song).unit);
+
+/** When each bar starts, in beats: [0, pickup, pickup + one bar, …] until the song ends. */
+export function barStarts(song) {
+  const length = barLength(song);
+  const end = Math.max(songLength(song), 1e-9);
+  const starts = [0];
+  for (let t = song.pickup || length; t < end - 1e-9; t += length) starts.push(t);
+  return starts;
+}
+
+/** The metronome's clicks from `from` to `to` beats: { time, accent } (accent on the first beat of a bar). */
+export function clicks(song, from, to) {
+  const count = countLength(song), bar = barLength(song), pickup = song.pickup || 0;
+  const out = [];
+  for (let t = pickup - Math.ceil((pickup - from) / count - 1e-9) * count; t < to - 1e-9; t += count) {
+    const intoBar = (((t - pickup) % bar) + bar) % bar;
+    out.push({ time: t, accent: intoBar < 1e-9 || bar - intoBar < 1e-9 });
+  }
+  return out;
 }
 
 /** A song with one part, from a list of notes (each note becomes one event). */
@@ -63,7 +98,7 @@ export function timeline(song) {
 /** Rests that fill `beats` beats, longest first (e.g. 3.5 beats → half, quarter, eighth). */
 export function restsFor(beats) {
   const rests = [];
-  for (const d of ["w", "h", "q", "8"]) {
+  for (const d of ["w", "h", "q", "8", "16"]) {
     while (beats >= DURATIONS[d].beats - 1e-9) {
       rests.push({ notes: [], duration: d });
       beats -= DURATIONS[d].beats;

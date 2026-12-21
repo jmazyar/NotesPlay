@@ -6,7 +6,7 @@
 // letter:     C D E F G A B
 // accidental: "" (natural), "#" (sharp) or "b" (flat)
 // octave:     4 is the octave that starts at middle C (C4)
-// duration:   "w" whole, "h" half, "q" quarter, "8" eighth; a "." after it
+// duration:   "w" whole, "h" half, "q" quarter, "8" eighth, "16" sixteenth; a "." after it
 //             makes it a dotted note ("h." dotted half), see DURATIONS
 
 export const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
@@ -26,10 +26,12 @@ export const DURATIONS = {
   h: { label: "Half", beats: 2 },
   q: { label: "Quarter", beats: 1 },
   "8": { label: "Eighth", beats: 0.5 },
+  "16": { label: "Sixteenth", beats: 0.25 },
   "w.": { label: "Dotted whole", beats: 6 },
   "h.": { label: "Dotted half", beats: 3 },
   "q.": { label: "Dotted quarter", beats: 1.5 },
   "8.": { label: "Dotted eighth", beats: 0.75 },
+  "16.": { label: "Dotted sixteenth", beats: 0.375 },
 };
 
 /** The length without its dot: "h." → "h". */
@@ -59,11 +61,6 @@ export function frequency(note, a4 = 440) {
   return a4 * Math.pow(2, (toMidi(note) - 69) / 12);
 }
 
-/** "C#4" — the format Tone.js understands. */
-export function toneName(note) {
-  return `${note.letter}${note.accidental}${note.octave}`;
-}
-
 /** "C♯4" — nice to read on screen. */
 export function prettyName(note, withOctave = true) {
   const acc = note.accidental.replace(/#/g, "♯").replace(/b/g, "♭");
@@ -75,6 +72,23 @@ export function parseNote(text, duration = "q") {
   const m = /^([A-Ga-g])(##|bb|#|b)?(-?\d)$/.exec(text.trim());
   if (!m) throw new Error(`Cannot read note "${text}"`);
   return { letter: m[1].toUpperCase(), accidental: m[2] || "", octave: Number(m[3]), duration };
+}
+
+// ---------------------------------------------------------------------------
+// Steps on the staff: lines and spaces, counted in white keys (C0 = 0, D0 = 1, …)
+// ---------------------------------------------------------------------------
+
+const BOTTOM_LINE = { treble: 4 * 7 + 2 /* E4 */, bass: 2 * 7 + 4 /* G2 */ };
+const fromWhiteKey = (d) => ({ letter: LETTERS[((d % 7) + 7) % 7], accidental: "", octave: Math.floor(d / 7) });
+
+/** The note on a line or space of the staff: step 0 is the bottom line (E4 in treble, G2 in bass). */
+export function noteForStep(step, clef) {
+  return fromWhiteKey(BOTTOM_LINE[clef] + step);
+}
+
+/** One step up (1) or down (−1) the staff: C → D → E … Sharps and flats are removed. */
+export function moveStep(note, direction) {
+  return { ...note, ...fromWhiteKey(note.octave * 7 + LETTERS.indexOf(note.letter) + direction) };
 }
 
 // ---------------------------------------------------------------------------

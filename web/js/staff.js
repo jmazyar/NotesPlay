@@ -1,56 +1,66 @@
 // staff.js — draws a song on music staves with VexFlow (vendor/vexflow.js → global `VexFlow`).
 // Two or more parts are drawn as a "grand staff": one staff above the other,
 // joined by a brace, with notes that sound together drawn above each other.
-import { LETTERS, prettyName, baseDuration, isDotted } from "./music.js";
-import { timeline, beatsOf, sortChord } from "./song.js";
+import { prettyName, baseDuration, isDotted, noteForStep } from "./music.js";
+import { timeline, beatsOf, sortChord, barStarts, timeOf, countLength } from "./song.js";
 
 const STEP_WIDTH = 50; // pixels per moment in time, roughly
+const BAR_WIDTH = 14; // and per bar line
 const STAFF_GAP = 110; // pixels between the staves of a grand staff
 const ROW_GAP = 130; // extra pixels per row of staves (room for ledger lines and names)
-const PLAYING = "#2b7bbb"; // sky blue
-const SELECTED = "#e07a2c"; // warm orange
+const SELECTED = "#e07a2c"; // warm orange (the note that plays is coloured by the CSS: .playing)
 
 /**
- * Draw `song` inside `element`.
+ * Draw `song` inside `element` (a box for an interactive drawing, or a <canvas> for a picture).
  *   options.highlight: index in the song's timeline that is playing now (or -1)
  *   options.selected:  { part, index } of the selected event (or null)
  *   options.showNames: write the note names under the notes
  *   options.onSelect(part, index): called when a note is clicked or tapped
  *   options.onAdd(part, index, note): called when an empty spot is tapped; the new
  *                     note belongs at `index` of the part (where it was tapped)
+ *   options.width:     the width to draw (default: the box's width)
+ * Returns { setPlaying(index) }: moves the highlight to another moment of the timeline
+ * (or none, with -1) without drawing everything again, which is too slow while playing.
  */
-export function drawStaff(element, song, { highlight = -1, selected = null, showNames = true, onSelect, onAdd } = {}) {
-  const { Renderer, Stave, StaveNote, GhostNote, Accidental, Annotation, Formatter, Voice, StaveConnector, Dot } = VexFlow;
+export function drawStaff(element, song, { highlight = -1, selected = null, showNames = true, onSelect, onAdd, width } = {}) {
+  const { Renderer, Stave, StaveNote, GhostNote, BarNote, Barline, Accidental, Annotation, Formatter, Voice, StaveConnector, Dot, Beam } = VexFlow;
+  const toCanvas = element instanceof HTMLCanvasElement;
   const scroll = element.scrollTop; // redrawing must not jump back to the top
-  element.innerHTML = "";
+  if (!toCanvas) element.innerHTML = "";
 
   const steps = timeline(song);
-  const playingTime = steps[highlight]?.time;
-  const width = Math.max(320, element.clientWidth || 600); // the inside of the box
+  width ??= Math.max(320, element.clientWidth || 600); // the inside of the box
   const parts = song.parts;
-  const clefSpace = 70;
-  const fits = Math.max(1, Math.floor((width - clefSpace - 20) / STEP_WIDTH));
-  // Share the notes evenly between the rows (6 notes in rows of 5 → 3 + 3, not 5 + 1).
-  const perRow = Math.ceil(steps.length / Math.max(1, Math.ceil(steps.length / fits))) || fits;
-
-  // Split the timeline into rows that fit the width.
-  const rows = [];
-  for (let i = 0; i < Math.max(steps.length, 1); i += perRow) {
-    rows.push({ from: steps[i]?.time ?? 0, to: steps[i + perRow]?.time ?? Infinity });
-  }
+  const { beats, unit } = timeOf(song);
+  const count = countLength(song); // eighths and sixteenths are beamed per counted beat
+  const pickup = song.pickup || 0;
+  const rows = splitIntoRows(song, steps, Math.max(1, Math.floor((width - 110) / STEP_WIDTH)));
+  const bars = barStarts(song);
   const rowHeight = (parts.length - 1) * STAFF_GAP + ROW_GAP;
 
-  const renderer = new Renderer(element, Renderer.Backends.SVG);
+  const renderer = new Renderer(element, toCanvas ? Renderer.Backends.CANVAS : Renderer.Backends.SVG);
   renderer.resize(width, rows.length * rowHeight + 20);
   const ctx = renderer.getContext();
-  const targets = []; // clickable notes: { note, part, index, row }
+  if (toCanvas) {
+    ctx.save();
+    ctx.setFillStyle("#ffffff");
+    ctx.fillRect(0, 0, width, rows.length * rowHeight + 20); // a picture needs paper behind the notes
+    ctx.restore();
+  }
+  const targets = []; // clickable notes: { note, part, index, row, start }
   const placed = []; // every stave drawn: { stave, part, row }
 
   rows.forEach((row, r) => {
     const top = 10 + r * rowHeight;
+    const last = r === rows.length - 1;
     const staves = parts.map((part, p) => {
-      const stave = new Stave(parts.length > 1 ? 20 : 0, top + p * STAFF_GAP, width - (parts.length > 1 ? 21 : 1));
-      return stave.addClef(part.clef).setContext(ctx);
+      const left = parts.length > 1 ? 20 : 8; // room for the brace, or the bar number
+      const stave = new Stave(left, top + p * STAFF_GAP, width - left - 1);
+      stave.addClef(part.clef);
+      if (r === 0) stave.addTimeSignature(`${beats}/${unit}`);
+      else if (p === 0 && row.firstBar) stave.setMeasure(row.firstBar); // the bar number, to find your place
+      if (last) stave.setEndBarType(Barline.type.END); // the double line at the very end
+      return stave.setContext(ctx);
     });
     // All staves start their notes at the same x, so notes line up in time.
     const startX = Math.max(...staves.map((s) => s.getNoteStartX()));
@@ -61,33 +71,63 @@ export function drawStaff(element, song, { highlight = -1, selected = null, show
       new StaveConnector(staves[0], staves.at(-1)).setType("singleLeft").setContext(ctx).draw();
     }
 
+    // Bar lines inside this row (its start and end are drawn by the staff itself).
+    const lines = bars.filter((b) => b > row.from + 1e-9 && b < row.to - 1e-9);
+
     // Build one voice per part with the events that start in this row.
     // Gaps (a part that is silent while another plays) are filled with invisible notes.
+    const beams = [];
     const voices = parts.map((part, p) => {
       const tickables = [];
-      let time = 0, cursor = row.from;
+      let group = []; // eighths and sixteenths in the same beat get one beam
+      const closeGroup = () => {
+        if (group.length > 1) beams.push(new Beam(group, true));
+        group = [];
+      };
+      let cursor = row.from, nextLine = 0;
+      /** Move on to time `t` with invisible notes, drawing the bar lines on the way. */
+      const moveTo = (t, lineAtT) => {
+        while (nextLine < lines.length && (lines[nextLine] < t - 1e-9 || (lineAtT && lines[nextLine] < t + 1e-9))) {
+          const line = lines[nextLine++];
+          if (line < cursor - 1e-9) continue; // a long note lasts over this bar line
+          for (const gap of fill(line - cursor)) tickables.push(new GhostNote({ duration: gap }));
+          tickables.push(new BarNote());
+          closeGroup(); // beams never cross a bar line
+          cursor = line;
+        }
+        for (const gap of fill(t - cursor)) tickables.push(new GhostNote({ duration: gap }));
+        cursor = Math.max(cursor, t);
+      };
+      let time = 0;
       part.events.forEach((event, index) => {
         const start = time;
         time += beatsOf(event);
-        if (start < row.from || start >= row.to) return;
-        for (const gap of fill(start - cursor)) tickables.push(new GhostNote({ duration: gap }));
+        if (start < row.from - 1e-9 || start >= row.to - 1e-9) return;
+        const before = cursor;
+        moveTo(start, true);
         const note = makeNote(event, part.clef);
-        const isPlaying = start === playingTime;
-        const isSelected = selected && selected.part === p && selected.index === index;
-        if (isPlaying || isSelected) {
-          const color = isSelected ? SELECTED : PLAYING;
-          note.setStyle({ fillStyle: color, strokeStyle: color });
-          if (isPlaying) note.addClass("playing"); // so the page can scroll it into view
+        if (selected && selected.part === p && selected.index === index) {
+          note.setStyle({ fillStyle: SELECTED, strokeStyle: SELECTED });
         }
         tickables.push(note);
-        targets.push({ note, part: p, index, row: r });
+        targets.push({ note, part: p, index, row: r, start });
+        // Beams: short notes (not rests) that start and end within the same counted beat, one after another.
+        const short = event.notes.length > 0 && ["8", "16"].includes(baseDuration(event.duration));
+        const beat = Math.floor((start - pickup) / count + 1e-9);
+        const fitsBeat = Math.floor((time - pickup) / count - 1e-9) === beat;
+        if (!short || !fitsBeat || start > before + 1e-9 || (group.length && group.beat !== beat)) closeGroup();
+        if (short && fitsBeat) {
+          group.push(note);
+          group.beat = beat;
+        }
         cursor = time;
       });
-      return { tickables, end: cursor, stave: staves[p] };
+      closeGroup();
+      return { tickables, moveTo, end: () => cursor, stave: staves[p] };
     });
     // Voices must be equally long to be formatted together.
-    const end = Math.max(...voices.map((v) => v.end));
-    for (const v of voices) for (const gap of fill(end - v.end)) v.tickables.push(new GhostNote({ duration: gap }));
+    const end = Math.max(...voices.map((v) => v.end()));
+    for (const v of voices) v.moveTo(end, false);
 
     const vfVoices = voices.filter((v) => v.tickables.length).map((v) => {
       const voice = new Voice().setMode(Voice.Mode.SOFT).addTickables(v.tickables);
@@ -97,11 +137,14 @@ export function drawStaff(element, song, { highlight = -1, selected = null, show
     const formatter = new Formatter();
     for (const { voice } of vfVoices) formatter.joinVoices([voice]);
     // A full row uses the whole width; a short row keeps its notes close together.
-    const stepsInRow = steps.filter((s) => s.time >= row.from && s.time < row.to).length;
-    formatter.format(vfVoices.map((v) => v.voice), Math.min(width - startX - 30, stepsInRow * STEP_WIDTH));
+    const stepsInRow = steps.filter((s) => s.time >= row.from - 1e-9 && s.time < row.to - 1e-9).length;
+    const wanted = stepsInRow * STEP_WIDTH + lines.length * BAR_WIDTH;
+    formatter.format(vfVoices.map((v) => v.voice), Math.min(width - startX - 30, last ? wanted : Infinity));
     for (const { voice, stave } of vfVoices) voice.draw(ctx, stave);
+    for (const beam of beams) beam.setContext(ctx).draw();
   });
 
+  if (toCanvas) return { setPlaying() {} };
   const svg = element.querySelector("svg");
   // VexFlow also sets the size on the box itself; the box must keep following
   // the page width, so take that off again.
@@ -109,6 +152,20 @@ export function drawStaff(element, song, { highlight = -1, selected = null, show
   element.style.height = "";
   element.scrollTop = scroll;
   if (onAdd) addNotesByTapping(svg);
+
+  // The notes that sound at each moment, to light them up while playing.
+  const byTime = new Map();
+  for (const { note, start } of targets) {
+    const el = note.getSVGElement();
+    if (el) byTime.set(start, [...(byTime.get(start) ?? []), el]);
+  }
+  let lit = [];
+  function setPlaying(index) {
+    for (const el of lit) el.classList.remove("playing");
+    lit = byTime.get(steps[index]?.time) ?? [];
+    for (const el of lit) el.classList.add("playing");
+  }
+  setPlaying(highlight);
 
   // Invisible boxes over the notes make them easy to tap, even on a phone.
   if (onSelect) {
@@ -190,6 +247,8 @@ export function drawStaff(element, song, { highlight = -1, selected = null, show
     });
   }
 
+  return { setPlaying };
+
   function makeNote(event, clef) {
     const duration = baseDuration(event.duration);
     const dots = isDotted(event.duration) ? 1 : 0;
@@ -217,21 +276,40 @@ export function drawStaff(element, song, { highlight = -1, selected = null, show
   }
 }
 
-/** The note on a line or space of the staff: step 0 is the bottom line (E4 in treble, G2 in bass). */
-function noteForStep(step, clef) {
-  const bottom = clef === "bass" ? 2 * 7 + 4 : 4 * 7 + 2; // G2 or E4, counted in white keys from C0
-  const d = bottom + step;
-  return { letter: LETTERS[((d % 7) + 7) % 7], accidental: "", octave: Math.floor(d / 7) };
-}
-
 /** Invisible note lengths that fill `beats` beats. */
 function fill(beats) {
   const out = [];
-  for (const [d, b] of [["w", 4], ["h", 2], ["q", 1], ["8", 0.5], ["16", 0.25]]) {
+  for (const [d, b] of [["w", 4], ["h", 2], ["q", 1], ["8", 0.5], ["16", 0.25], ["32", 0.125]]) {
     while (beats >= b - 1e-9) {
       out.push(d);
       beats -= b;
     }
   }
   return out;
+}
+
+/**
+ * Split the music into rows of staves that fit the width: whole bars where possible,
+ * `fits` moments in time per row at most. A bar too long for one row is split.
+ * Each row: { from, to } in beats, and firstBar, the number of the bar it starts with.
+ */
+function splitIntoRows(song, steps, fits) {
+  const bars = barStarts(song);
+  const rows = [];
+  let current = null;
+  bars.forEach((from, i) => {
+    const to = bars[i + 1] ?? Infinity;
+    const inBar = steps.filter((s) => s.time >= from - 1e-9 && s.time < to - 1e-9);
+    const n = Math.max(1, inBar.length);
+    if (current && current.count + n <= fits) {
+      current.count += n;
+      return;
+    }
+    for (let k = 0; k < n; k += fits) {
+      current = { from: k ? inBar[k].time : from, count: Math.min(fits, n - k), firstBar: k ? null : i + 1 };
+      rows.push(current);
+    }
+  });
+  rows.forEach((row, r) => (row.to = rows[r + 1]?.from ?? Infinity));
+  return rows;
 }

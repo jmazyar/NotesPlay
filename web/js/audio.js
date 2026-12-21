@@ -4,10 +4,11 @@
 //   "piano": recordings of a real grand piano (in sounds/piano), used once they are loaded;
 //   "synth": a simple electronic sound, always ready.
 import { frequency } from "./music.js";
-import { timeline, songLength, beatsOf } from "./song.js";
+import { timeline, songLength, beatsOf, barLength, clicks } from "./song.js";
 
 let synth = null;
 let piano = null;
+let click = null; // the metronome
 let pianoReady = false;
 let sound = "piano"; // which instrument to use
 let tuningA4 = 440; // reference tuning in Hz
@@ -38,6 +39,13 @@ async function ensureAudio() {
       envelope: { attack: 0.005, decay: 0.3, sustain: 0.4, release: 0.8 },
     }).toDestination();
     synth.volume.value = -8;
+  }
+  if (!click) {
+    click = new Tone.Synth({
+      oscillator: { type: "square" },
+      envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.02 },
+    }).toDestination();
+    click.volume.value = -14;
   }
   if (!piano) {
     piano = new Tone.Sampler({
@@ -75,35 +83,94 @@ export async function playNote(notes, seconds = 0.6) {
   instrument().triggerAttackRelease(toHz([].concat(notes)), seconds);
 }
 
+// Notes held down on the piano, like a real one: the sound starts when a key goes down,
+// rings while it is held, and fades away when the key is let go.
+const held = new Map(); // key id → { press, released, inst, hz }
+let presses = 0;
+
+/** Start a note and keep it sounding until noteOff(id). */
+export async function noteOn(id, note) {
+  noteOff(id);
+  const press = { id: ++presses, released: false };
+  held.set(id, press);
+  await ensureAudio();
+  if (held.get(id) !== press) return; // the key was pressed again meanwhile
+  const [hz] = toHz([note]);
+  const inst = instrument();
+  if (press.released) {
+    // A quick tap that ended before the sound was ready: still play a short note.
+    held.delete(id);
+    inst.triggerAttackRelease(hz, 0.4);
+    return;
+  }
+  inst.triggerAttack(hz);
+  Object.assign(press, { inst, hz });
+}
+
+/** Let go of a note started with noteOn: it fades out like a released piano key. */
+export function noteOff(id) {
+  const press = held.get(id);
+  if (!press) return;
+  if (!press.inst) return void (press.released = true); // the sound has not started yet
+  held.delete(id);
+  press.inst.triggerRelease(press.hz);
+}
+
 let playId = 0; // goes up on every stop, so a play that is still starting knows it was stopped
 
 /**
  * Play a song (see song.js): all parts together.
+ *   from, to:  play only this part of it, in beats (default: all of it)
+ *   loop:      start again at `from` when `to` is reached, until stopped
+ *   metronome: click on every beat, louder on the first beat of each bar
+ *   countIn:   click one bar before the music starts, to get the tempo
  * onStep(index) runs when each moment of the song's timeline starts, so the screen can
- * highlight it; onDone() runs at the end (not when stopped).
+ * highlight it; onDone() runs at the end (not when stopped, and never when looping).
  */
-export async function playSong(song, { bpm = 100, onStep, onDone } = {}) {
+export async function playSong(song, { bpm = 100, from = 0, to = songLength(song), loop = false, metronome = false, countIn = false, onStep, onDone } = {}) {
   stop();
   const mine = playId;
   await ensureAudio(); // the piano sounds may still be loading…
   if (mine !== playId) return; // …and Stop (or another Play) was pressed meanwhile
   const beat = 60 / bpm; // seconds per quarter note
-  const steps = timeline(song).map((step, index) => ({ time: step.time * beat, index, step }));
-  const transport = Tone.getTransport();
+  // Count-in: one full bar, plus the part of a bar before `from` when it starts mid-bar
+  // (a pickup): "1 2 3 4 | 1" and then the "Oh when the" of the Saints on 2 3 4.
+  const bar = barLength(song);
+  const intoBar = (((from - (song.pickup || 0)) % bar) + bar) % bar;
+  const lead = countIn ? bar + intoBar : 0; // beats of count-in before the music
+  const at = (t) => (lead + t - from) * beat; // seconds after the start
 
-  part = new Tone.Part((time, { index, step }) => {
+  const events = [];
+  if (countIn) for (const c of clicks(song, from - lead, from)) events.push({ time: at(c.time), accent: c.accent, isClick: true });
+  if (metronome) for (const c of clicks(song, from, to)) events.push({ time: at(c.time), accent: c.accent, isClick: true });
+  timeline(song).forEach((step, index) => {
+    if (step.time >= from - 1e-9 && step.time < to - 1e-9) events.push({ time: at(step.time), index, step });
+  });
+
+  const transport = Tone.getTransport();
+  part = new Tone.Part((time, { index, step, isClick, accent }) => {
+    if (isClick) return click.triggerAttackRelease(accent ? 1760 : 1175, 0.03, time);
     for (const { event } of step.items) {
-      if (event.notes.length) instrument().triggerAttackRelease(toHz(event.notes), beatsOf(event) * beat * 0.95, time);
+      // A note may not ring on past the end of the loop.
+      const length = Math.min(beatsOf(event), to - step.time) * beat * 0.95;
+      if (event.notes.length) instrument().triggerAttackRelease(toHz(event.notes), length, time);
     }
     Tone.getDraw().schedule(() => onStep?.(index), time);
-  }, steps).start(0);
+  }, events).start(0);
 
-  transport.scheduleOnce((time) => {
-    Tone.getDraw().schedule(() => {
-      stop();
-      onDone?.();
-    }, time);
-  }, songLength(song) * beat + 0.3);
+  if (loop) {
+    // The transport jumps back to the loop's start; the count-in is only heard once.
+    transport.loop = true;
+    transport.loopStart = at(from);
+    transport.loopEnd = at(to);
+  } else {
+    transport.scheduleOnce((time) => {
+      Tone.getDraw().schedule(() => {
+        stop();
+        onDone?.();
+      }, time);
+    }, at(to) + 0.3);
+  }
   transport.start("+0.05");
 }
 
@@ -115,6 +182,7 @@ export function stop() {
   const transport = Tone.getTransport();
   transport.stop();
   transport.cancel();
+  transport.loop = false;
   part?.dispose();
   part = null;
   synth?.releaseAll();

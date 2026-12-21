@@ -43,12 +43,44 @@
             <option value="bass">Bass</option>
           </select>
         </label>
+        <label title="Time signature: how many beats in each bar">Time <select id="time"></select></label>
         <label class="check"><input id="names" type="checkbox" checked> Note names</label>
+      </div>
+      <div class="toolbar practice-bar">
+        <label class="check" title="Click on every beat while playing"><input id="metronome" type="checkbox"> Metronome</label>
+        <label class="check" title="One bar of clicks before the music starts"><input id="count-in" type="checkbox"> Count in</label>
+        <label class="check" title="Play again and again: practise a passage, slower if you like"><input id="loop" type="checkbox"> Loop</label>
+        <span id="loop-range" class="loop-range" hidden>bars
+          <input id="loop-from" type="number" min="1" value="1" aria-label="First bar of the loop"> to
+          <input id="loop-to" type="number" min="1" value="1" aria-label="Last bar of the loop"></span>
+        <button id="practice" class="toggle" aria-pressed="false" title="The app waits until you play the right key, then goes on" aria-label="Practice">🎯<span class="wide"> Practice</span></button>
         <span class="spacer"></span>
-        <button id="undo" title="Remove the last note">↶ Undo</button>
+        <button id="undo" title="Undo the last change (Ctrl+Z)" aria-label="Undo" disabled>↶<span class="wide"> Undo</span></button>
+        <button id="redo" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>↷<span class="wide"> Redo</span></button>
         <button id="clear" title="Remove all notes">Clear</button>
+        <details class="menu" id="share-menu">
+          <summary class="button" title="Share or save these notes" aria-label="Share">⤴<span class="wide"> Share</span></summary>
+          <div class="menu-items">
+            <button id="share-link">🔗 Copy a link to these notes</button>
+            <button id="export-midi">🎼 Save as MIDI file</button>
+            <button id="export-png">🖼️ Save as picture (PNG)</button>
+          </div>
+        </details>
       </div>
       <div id="staff" class="staff" aria-label="Music staff"></div>
+      <p id="practice-hint" class="practice-hint" role="status" hidden></p>
+      <div id="write-bar" class="toolbar write-bar" aria-label="Length of new notes">
+        <span class="write-label">New notes</span>
+        <div class="segmented" id="duration">
+          <button data-value="w" title="Whole note"><span class="wide">Whole</span><span class="narrow">1</span></button>
+          <button data-value="h" title="Half note"><span class="wide">Half</span><span class="narrow">½</span></button>
+          <button data-value="q" class="selected" title="Quarter note">♩<span class="wide"> Quarter</span><span class="narrow">¼</span></button>
+          <button data-value="8" title="Eighth note">♪<span class="wide"> Eighth</span><span class="narrow">⅛</span></button>
+          <button data-value="16" title="Sixteenth note">♬<span class="wide"> 16th</span><span class="narrow">1/16</span></button>
+        </div>
+        <button id="dot" class="toggle" aria-pressed="false" title="Dotted note: one and a half times as long. A dotted half lasts 3 beats, a dotted quarter 1½.">• Dotted</button>
+        <button id="rest" title="Add a rest (silence) of this length">Rest</button>
+      </div>
       <div id="edit-bar" class="toolbar edit-bar" hidden>
         <strong id="edit-label"></strong>
         <button data-edit="up" title="One step higher (↑ key)">▲</button>
@@ -61,13 +93,14 @@
           <button data-length="h" title="Half note">½</button>
           <button data-length="q" title="Quarter note">¼</button>
           <button data-length="8" title="Eighth note">⅛</button>
+          <button data-length="16" title="Sixteenth note">1/16</button>
         </div>
         <button data-edit="dot" class="toggle" aria-pressed="false" title="Dotted note: one and a half times as long (. key)">• Dot</button>
         <button data-edit="rest" title="Make it a rest (silence)">Rest</button>
         <button data-edit="delete" title="Delete (Delete key)">Delete</button>
         <button data-edit="done" class="primary" title="Done (Esc key)">Done</button>
       </div>
-      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to add a note there, or tap a note to change it.</p>
+      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to write a note there, or play the piano. Tap a note to change it.</p>
       <p id="scale-guess" class="hint"></p>
     </section>
 
@@ -88,18 +121,10 @@
 
     <section class="card tab-panel" data-panel="keyboard">
       <div class="toolbar">
-        <span>Note length</span>
-        <div class="segmented" id="duration">
-          <button data-value="w" title="Whole note">Whole</button>
-          <button data-value="h" title="Half note">Half</button>
-          <button data-value="q" class="selected" title="Quarter note">♩ Quarter</button>
-          <button data-value="8" title="Eighth note">♪ Eighth</button>
-        </div>
-        <button id="dot" class="toggle" aria-pressed="false" title="Dotted note: one and a half times as long. A dotted half lasts 3 beats, a dotted quarter 1½.">• Dotted</button>
-        <button id="rest" title="Add a rest (silence) of this length">Rest</button>
         <label class="check"><input id="write" type="checkbox" checked> Write notes to the staff</label>
       </div>
-      <p class="hint">Click or tap the keys below. On a computer keyboard, use
+      <p class="hint">Press the keys of the piano: a note sounds as long as you hold its key, and you can
+        slide across the keys. On a computer keyboard, use
         <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd>…
         (white keys on the middle row, black keys above). <kbd>X</kbd> / <kbd>C</kbd> change octave:
         now <strong id="octave">C4</strong>.</p>
@@ -153,6 +178,8 @@
       <p id="image-status" class="status" role="status"></p>
       <div class="image-view"><canvas id="image-canvas" hidden></canvas></div>
     </section>
+
+    <div id="toast" class="toast" role="status" hidden></div>
 
     <details class="card settings">
       <summary>Settings</summary>

@@ -12,10 +12,11 @@ const KEYMAP = {
 /**
  * Build a piano inside `element`.
  *   from, to: MIDI numbers of the lowest and highest key (48 = C3, 84 = C6)
- *   onPress(midi): called when a key is pressed
+ *   onPress(midi): called when a key goes down
+ *   onRelease(midi): called when it is let go (so the sound can fade, like a real piano)
  * Returns an object to light up keys and mark scale notes.
  */
-export function createPiano(element, { from = 48, to = 84, onPress }) {
+export function createPiano(element, { from = 48, to = 84, onPress, onRelease }) {
   element.innerHTML = "";
   element.classList.add("piano");
   let whiteKeys = 0;
@@ -35,48 +36,127 @@ export function createPiano(element, { from = 48, to = 84, onPress }) {
       key.innerHTML = `<span class="label">${NAMES[pc]}${pc === 0 ? octave : ""}</span>`;
     }
     key.addEventListener("pointerdown", (event) => {
+      if (event.button > 0) return; // only the main mouse button
       event.preventDefault();
-      press(midi);
+      // Touch screens "capture" the finger on the first key; let go of that so sliding works.
+      if (key.hasPointerCapture(event.pointerId)) key.releasePointerCapture(event.pointerId);
+      pointerDown(event.pointerId, midi);
+    });
+    // Sliding over the keys with the button (or finger) down plays each one: a glissando.
+    key.addEventListener("pointerenter", (event) => {
+      if (pointers.has(event.pointerId)) pointerDown(event.pointerId, midi);
+    });
+    key.addEventListener("pointerleave", (event) => {
+      if (pointers.get(event.pointerId) === midi) {
+        release(midi);
+        pointers.set(event.pointerId, null); // still down, but between keys
+      }
     });
     element.appendChild(key);
     keys.set(midi, key);
   }
 
-  function press(midi) {
-    flash(midi);
+  // Which key each pointer (mouse, finger, pen) holds down: pointer id → midi, or null.
+  const pointers = new Map();
+  const down = new Map(); // midi → how many fingers/keys hold it
+
+  function pointerDown(pointerId, midi) {
+    const before = pointers.get(pointerId);
+    if (before === midi) return;
+    if (before != null) release(before);
+    pointers.set(pointerId, midi);
+    hold(midi);
+  }
+  function pointerUp(event) {
+    if (!pointers.has(event.pointerId)) return;
+    const midi = pointers.get(event.pointerId);
+    pointers.delete(event.pointerId);
+    if (midi != null) release(midi);
+  }
+  window.addEventListener("pointerup", pointerUp);
+  window.addEventListener("pointercancel", pointerUp);
+
+  /** A key goes down: it stays lit and sounding until release(midi). */
+  function hold(midi) {
+    down.set(midi, (down.get(midi) || 0) + 1);
+    const key = keys.get(midi);
+    if (key) {
+      clearTimeout(key._timer);
+      key.classList.add("active");
+    }
     onPress?.(midi);
   }
+  function release(midi) {
+    const count = (down.get(midi) || 0) - 1;
+    if (count > 0) return void down.set(midi, count);
+    down.delete(midi);
+    keys.get(midi)?.classList.remove("active");
+    onRelease?.(midi);
+  }
+
 
   function flash(midi, ms = 250) {
     const key = keys.get(midi);
-    if (!key) return;
+    if (!key || down.has(midi)) return;
     key.classList.add("active");
     clearTimeout(key._timer);
     key._timer = setTimeout(() => key.classList.remove("active"), ms);
   }
 
   // Computer keyboard: A W S E D F T G Y H U J K … play from `baseOctave`.
+  // Holding a letter holds the note; it fades when the letter is let go.
   let baseOctave = 4;
+  const letters = new Map(); // letter → midi it started (the octave may change while held)
   window.addEventListener("keydown", (event) => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.closest("input, select, textarea")) return;
     const k = event.key.toLowerCase();
+    if (event.repeat) {
+      if (k in KEYMAP) event.preventDefault();
+      return;
+    }
     if (k === "x" || k === "c") {
       baseOctave = Math.max(2, Math.min(6, baseOctave + (k === "x" ? 1 : -1)));
       element.dispatchEvent(new CustomEvent("octavechange", { detail: baseOctave }));
       return;
     }
-    if (k in KEYMAP) {
+    if (k in KEYMAP && !letters.has(k)) {
       event.preventDefault();
-      press(12 * (baseOctave + 1) + KEYMAP[k]);
+      const midi = 12 * (baseOctave + 1) + KEYMAP[k];
+      letters.set(k, midi);
+      hold(midi);
     }
+  });
+  window.addEventListener("keyup", (event) => {
+    const k = event.key.toLowerCase();
+    if (!letters.has(k)) return;
+    release(letters.get(k));
+    letters.delete(k);
+  });
+  // Switching to another window would never send the key-up: let everything go.
+  window.addEventListener("blur", () => {
+    for (const midi of letters.values()) release(midi);
+    letters.clear();
+    for (const [id, midi] of pointers) if (midi != null) release(midi);
+    pointers.clear();
   });
 
   return {
-    press,
     flash,
     get octave() {
       return baseOctave;
+    },
+    /** Show which key to play next (practice mode), or none with null. */
+    showHint(midis) {
+      for (const [midi, key] of keys) key.classList.toggle("hint", midis?.includes(midi) ?? false);
+      if (midis?.length) keys.get(midis[0])?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    },
+    /** A short red flash: that was not the right key. */
+    flashWrong(midi) {
+      const key = keys.get(midi);
+      if (!key) return;
+      key.classList.add("wrong");
+      setTimeout(() => key.classList.remove("wrong"), 400);
     },
     /** Mark the notes of a scale: rootPc in one colour, the others in another. */
     markScale(pitchClasses, rootPc) {

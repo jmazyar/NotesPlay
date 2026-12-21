@@ -115,6 +115,7 @@ button, .button {
 }
 button:hover, .button:hover { background: var(--fill-hover); }
 button:active, .button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.45; cursor: default; background: var(--fill); transform: none; }
 :focus-visible { outline: none; box-shadow: var(--ring); }
 select { cursor: pointer; padding-right: 10px; }
 select:hover, input[type="number"]:hover { background: var(--fill-hover); }
@@ -165,6 +166,10 @@ kbd {
 }
 .staff svg { display: block; }
 
+/* Length of the notes you write (by tapping the staff or playing the piano) */
+.write-bar { margin-top: 12px; }
+.write-label { font-weight: 600; color: var(--muted); }
+
 /* Editing a selected note */
 .edit-bar {
   margin-top: 12px;
@@ -183,6 +188,8 @@ kbd {
 .edit-bar [data-edit="#"], .edit-bar [data-edit="b"], .edit-bar [data-edit="n"] { font-size: 1.2rem; }
 .note-target { fill: transparent; stroke: none; cursor: pointer; pointer-events: all; }
 #staff .vf-stavenote, #staff .vf-stavenote * { pointer-events: none; } /* taps go to the .note-target boxes */
+#staff .vf-stavenote.playing { fill: var(--accent-strong); } /* the note that sounds now */
+#staff .vf-stavenote.playing path { stroke: var(--accent-strong); }
 .staff-add { cursor: pointer; pointer-events: all; }
 .staff-ghost { pointer-events: none; fill: rgba(43, 123, 187, 0.35); }
 .staff-ghost text { font: 600 11px system-ui, sans-serif; fill: #2b7bbb; }
@@ -332,7 +339,66 @@ footer a { color: var(--accent-strong); text-decoration: none; font-weight: 500;
 footer a:hover { text-decoration: underline; }
 footer p { margin: 0; }
 
+/* Practice: metronome, loop, practice mode, share */
+.practice-bar { margin-top: 10px; }
+.loop-range { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.loop-range input { width: 64px; }
+.practice-hint {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: #e8f3fc;
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+.practice-hint.done { background: #e7f6ec; color: #16803c; }
+.key.hint { box-shadow: inset 0 0 0 3px var(--accent-strong); }
+.key.white.hint { background: #bfdbfe; }
+.key.wrong.white { background: #fecaca; }
+.key.wrong.black { background: #b91c1c; }
+
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu-items {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 250px;
+  padding: 6px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.15);
+}
+.menu-items button { justify-content: flex-start; background: transparent; }
+.menu-items button:hover { background: var(--fill); }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 50;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #1f2937;
+  color: #ffffff;
+  font-size: 0.92rem;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.25);
+}
+
+/* Short labels on phones: "¼" instead of "Quarter" */
+.narrow { display: none; }
+
 @media (max-width: 600px) {
+  .wide { display: none; }
+  .narrow { display: inline; }
+  .write-label { display: none; }
   main { padding: 12px 10px; gap: 12px; }
   .card { padding: 14px; border-radius: 18px; }
   .tagline { display: none; }

@@ -1,14 +1,15 @@
 // songs.js — short pieces to load onto the staff, all in the public domain.
 //
 // Each part is written as text, one event per word:
-//   "C4/q E4 G4/h"   a note, then its length after "/" (w h q 8); the length
+//   "C4/q E4 G4/h"   a note, then its length after "/" (w h q 8 16); the length
 //                    carries over to the next notes until it changes
 //   "G4/q. A4/8"     a "." makes it a dotted note, one and a half times as long
 //   "C4+E4+G4/h"     notes joined with + sound together (a chord)
 //   "R/q"            a rest (silence)
 // Sharps and flats are written on every note (F#4, Bb3): there are no key signatures.
-// Sixteenth notes are not supported, so a few rhythms are simplified.
+// time is the time signature ("3/4"); pickup the beats before the first full bar.
 import { parseNote, DURATIONS } from "./music.js";
+import { timeOf } from "./song.js";
 
 export const SONGS = [
   {
@@ -17,6 +18,7 @@ export const SONGS = [
     by: "Traditional",
     level: "Beginner",
     tempo: 100,
+    time: "4/4",
     parts: [
       {
         clef: "treble",
@@ -33,6 +35,7 @@ export const SONGS = [
     by: "Traditional",
     level: "Beginner",
     tempo: 110,
+    time: "4/4",
     parts: [
       {
         clef: "treble",
@@ -46,6 +49,7 @@ export const SONGS = [
     by: "Traditional",
     level: "Beginner",
     tempo: 110,
+    time: "4/4",
     parts: [
       {
         clef: "treble",
@@ -61,6 +65,8 @@ export const SONGS = [
     by: "Traditional",
     level: "Beginner",
     tempo: 140,
+    time: "4/4",
+    pickup: 3,
     parts: [
       {
         clef: "treble",
@@ -74,6 +80,7 @@ export const SONGS = [
     by: "Ludwig van Beethoven",
     level: "Easy",
     tempo: 100,
+    time: "4/4",
     parts: [
       {
         clef: "treble",
@@ -95,6 +102,8 @@ export const SONGS = [
     by: "Traditional",
     level: "Easy",
     tempo: 90,
+    time: "3/4",
+    pickup: 1,
     parts: [
       {
         clef: "treble",
@@ -108,6 +117,7 @@ export const SONGS = [
     by: "James Lord Pierpont",
     level: "Easy",
     tempo: 130,
+    time: "4/4",
     parts: [
       {
         clef: "treble",
@@ -125,10 +135,14 @@ export const SONGS = [
     by: "Mildred J. Hill",
     level: "Easy",
     tempo: 100,
+    time: "3/4",
+    pickup: 1,
     parts: [
       {
         clef: "treble",
-        notes: "G4/8 G4 A4/q G4 C5 B4/h G4/8 G4 A4/q G4 D5 C5/h G4/8 G4 G5/q E5 C5 B4 A4/h F5/8 F5 E5/q C5 D5 C5/h",
+        notes:
+          "G4/8. G4/16 A4/q G4 C5 B4/h G4/8. G4/16 A4/q G4 D5 C5/h " +
+          "G4/8. G4/16 G5/q E5 C5 B4 A4/h F5/8. F5/16 E5/q C5 D5 C5/h",
       },
     ],
   },
@@ -138,6 +152,7 @@ export const SONGS = [
     by: "Christian Petzold",
     level: "Intermediate",
     tempo: 110,
+    time: "3/4",
     parts: [
       {
         clef: "treble",
@@ -153,6 +168,8 @@ export const SONGS = [
     by: "Ludwig van Beethoven",
     level: "Intermediate",
     tempo: 80,
+    time: "3/4",
+    pickup: 1,
     parts: [
       {
         clef: "treble",
@@ -168,6 +185,7 @@ export const SONGS = [
     by: "Johann Pachelbel",
     level: "Intermediate",
     tempo: 80,
+    time: "4/4",
     parts: [
       {
         clef: "treble",
@@ -185,6 +203,7 @@ export const SONGS = [
     by: "Wolfgang Amadeus Mozart",
     level: "Advanced",
     tempo: 120,
+    time: "4/4",
     parts: [
       {
         clef: "treble",
@@ -197,13 +216,15 @@ export const SONGS = [
     title: "Rondo alla Turca (opening)",
     by: "Wolfgang Amadeus Mozart",
     level: "Advanced",
-    tempo: 140, // written in eighths here, so the tempo is doubled
+    tempo: 120,
+    time: "2/4",
+    pickup: 1,
     parts: [
       {
         clef: "treble",
         notes:
-          "B4/8 A4 G#4 A4 C5/q R/q D5/8 C5 B4 C5 E5/q R/q " +
-          "F5/8 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 C6/h",
+          "B4/16 A4 G#4 A4 C5/8 R/8 D5/16 C5 B4 C5 E5/8 R/8 " +
+          "F5/16 E5 D#5 E5 B5 A5 G#5 A5 B5 A5 G#5 A5 C6/q A5/8 C6/8",
       },
     ],
   },
@@ -213,14 +234,24 @@ export const SONGS = [
     by: "Johann Sebastian Bach",
     level: "Advanced",
     tempo: 90,
+    time: "4/4",
     parts: [
       {
+        // Each half bar: the left hand plays two notes, then the right hand a broken chord.
         clef: "treble",
         notes:
-          "G4/8 C5 E5 G4 C5 E5 G4 C5 A4 D5 F5 A4 D5 F5 A4 D5 " +
-          "G4 D5 F5 G4 D5 F5 G4 D5 G4 C5 E5 G4 C5 E5 G4 C5",
+          "R/8 G4/16 C5 E5 G4 C5 E5 R/8 G4/16 C5 E5 G4 C5 E5 " +
+          "R/8 A4/16 D5 F5 A4 D5 F5 R/8 A4/16 D5 F5 A4 D5 F5 " +
+          "R/8 G4/16 D5 F5 G4 D5 F5 R/8 G4/16 D5 F5 G4 D5 F5 " +
+          "R/8 G4/16 C5 E5 G4 C5 E5 R/8 G4/16 C5 E5 G4 C5 E5",
       },
-      { clef: "bass", notes: "C3/h E3 C3 D3 B2 D3 C3 E3" },
+      {
+        // The two low notes keep sounding under the broken chord.
+        clef: "bass",
+        notes:
+          "C4/16 E4/q. R/16 C4/16 E4/q. R/16 C4/16 D4/q. R/16 C4/16 D4/q. R/16 " +
+          "B3/16 D4/q. R/16 B3/16 D4/q. R/16 C4/16 E4/q. R/16 C4/16 E4/q. R/16",
+      },
     ],
   },
   {
@@ -229,6 +260,7 @@ export const SONGS = [
     by: "Erik Satie",
     level: "Advanced",
     tempo: 90,
+    time: "3/4",
     parts: [
       {
         clef: "treble",
@@ -263,7 +295,37 @@ export function parseEvents(text) {
     });
 }
 
+/** "3/4" → { beats: 3, unit: 4 }. */
+export function parseTime(text = "4/4") {
+  const [beats, unit] = text.split("/").map(Number);
+  if (!(beats > 0 && [2, 4, 8].includes(unit))) throw new Error(`Unknown time signature "${text}"`);
+  return { beats, unit };
+}
+
 /** A song from the list above, as the app's song model (see song.js). */
 export function songFromText(song) {
-  return { parts: song.parts.map((part) => ({ clef: part.clef, events: parseEvents(part.notes) })) };
+  return {
+    parts: song.parts.map((part) => ({ clef: part.clef, events: parseEvents(part.notes) })),
+    time: parseTime(song.time),
+    ...(song.pickup && { pickup: song.pickup }),
+  };
+}
+
+/** The other way round: the app's song as text, like the songs above (used by share links). */
+export function songToText(song) {
+  const { beats, unit } = timeOf(song);
+  return {
+    time: `${beats}/${unit}`,
+    ...(song.pickup && { pickup: song.pickup }),
+    parts: song.parts.map((part) => {
+      let last = null;
+      const words = part.events.map((event) => {
+        const pitches = event.notes.length ? event.notes.map((n) => `${n.letter}${n.accidental}${n.octave}`).join("+") : "R";
+        const word = event.duration === last ? pitches : `${pitches}/${event.duration}`;
+        last = event.duration;
+        return word;
+      });
+      return { clef: part.clef, notes: words.join(" ") };
+    }),
+  };
 }

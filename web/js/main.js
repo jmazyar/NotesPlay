@@ -1,12 +1,14 @@
 // main.js — connects the page (buttons, tabs, piano, staff) to the music code.
 import {
-  SCALES, ROOTS, LETTERS, DURATIONS, baseDuration, isDotted, withDot, buildScale, stepPattern, spellMidi, toMidi, pitchClass,
+  SCALES, ROOTS, DURATIONS, moveStep, baseDuration, isDotted, withDot, buildScale, stepPattern, spellMidi, toMidi, pitchClass,
   detectScales, prettyName,
 } from "./music.js";
-import { emptySong, songFromNotes, allNotes, timeline, isEmpty } from "./song.js";
-import { playNote, playSong, stop, setTuning, setSound, isAppleMobile } from "./audio.js";
+import { emptySong, songFromNotes, allNotes, timeline, isEmpty, songLength, barStarts, timeOf, TIME_SIGNATURES } from "./song.js";
+import { playNote, noteOn, noteOff, playSong, stop, setTuning, setSound, isAppleMobile } from "./audio.js";
 import { drawStaff } from "./staff.js";
-import { SONGS, songFromText } from "./songs.js";
+import { SONGS, songFromText, parseTime } from "./songs.js";
+import { songToMidi } from "./midi.js";
+import { linkFor, songFromLink, download } from "./share.js";
 import { createPiano } from "./piano.js";
 import { VERSION } from "./version.js";
 
@@ -22,14 +24,18 @@ const state = {
   duration: "q", // length for new notes
   dotted: false, // new notes are dotted (one and a half times as long)
   scaleNotes: [], // the scale chosen on the Scales tab
+  playing: false, // the staff is playing
 };
 
 /** The part that new notes go to: the one with the selected note, or the first. */
 const activePart = () => state.song.parts[state.selected?.part ?? 0];
 const selectedEvent = () => state.selected && state.song.parts[state.selected.part].events[state.selected.index];
 
+let staffView = null; // what drawStaff returned: lights up the notes that play
+
 function render() {
-  drawStaff($("#staff"), state.song, {
+  save();
+  staffView = drawStaff($("#staff"), state.song, {
     highlight: state.highlight,
     selected: state.selected,
     showNames: $("#names").checked,
@@ -37,6 +43,9 @@ function render() {
     onAdd: addAt,
   });
   $("#clef").value = activePart().clef;
+  const { beats, unit } = timeOf(state.song);
+  $("#time").value = `${beats}/${unit}`;
+  updateLoopRange();
 
   const notes = allNotes(state.song);
   const guesses = detectScales(notes);
@@ -47,11 +56,25 @@ function render() {
 }
 
 function setSong(song) {
-  stop();
+  remember();
+  stopStaff();
   state.song = song;
   state.highlight = -1;
   state.selected = null;
+  $("#loop-from").value = 1;
+  $("#loop-to").value = barStarts(song).length;
+  $("#practice-hint").hidden = true;
   render();
+}
+
+/** A short message at the bottom of the screen. */
+let toastTimer;
+function showToast(text) {
+  const toast = $("#toast");
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (toast.hidden = true), 2500);
 }
 
 /** Bass clef when most notes are below middle C. */
@@ -69,20 +92,35 @@ $("#play").addEventListener("click", playStaff);
 
 function playStaff() {
   if (isEmpty(state.song)) return;
+  endPractice();
   const steps = timeline(state.song);
+  state.playing = true;
   playSong(state.song, {
     bpm: bpm(),
+    ...playRange(),
+    loop: $("#loop").checked,
+    metronome: $("#metronome").checked,
+    countIn: $("#count-in").checked,
     onStep: (i) => {
-      state.highlight = i;
-      render();
+      showPlaying(i);
       keepInView($("#staff .playing"));
       for (const { event } of steps[i].items) for (const note of event.notes) piano.flash(toMidi(note), 300);
     },
     onDone: () => {
-      state.highlight = -1;
-      render();
+      state.playing = false;
+      showPlaying(-1);
     },
   });
+}
+function stopStaff() {
+  stop();
+  state.playing = false;
+  showPlaying(-1);
+}
+/** Light up the moment `index` of the timeline (-1: none). */
+function showPlaying(index) {
+  state.highlight = index;
+  staffView?.setPlaying(index);
 }
 /** Scroll the staff (not the page) so that a note is visible. */
 function keepInView(note) {
@@ -94,18 +132,206 @@ function keepInView(note) {
   }
 }
 
-$("#stop").addEventListener("click", () => {
-  stop();
-  state.highlight = -1;
+$("#stop").addEventListener("click", stopStaff);
+
+// ---------------------------------------------------------------------------
+// Time signature, loop and practice
+// ---------------------------------------------------------------------------
+for (const time of TIME_SIGNATURES) $("#time").add(new Option(time, time));
+$("#time").addEventListener("change", (e) => {
+  remember();
+  state.song.time = parseTime(e.target.value);
   render();
 });
-$("#undo").addEventListener("click", () => {
-  activePart().events.pop();
+
+/** The bars to loop or practise ("bars 2 to 4"), in beats: { from, to }. All of it when Loop is off. */
+function playRange() {
+  if (!$("#loop").checked) return { from: 0, to: songLength(state.song) };
+  const starts = barStarts(state.song);
+  const first = Number($("#loop-from").value) - 1, last = Number($("#loop-to").value);
+  return { from: starts[first] ?? 0, to: starts[last] ?? songLength(state.song) };
+}
+/** Keep the loop's bars inside the song (and the whole song while Loop is off). */
+function updateLoopRange() {
+  const bars = barStarts(state.song).length;
+  const from = $("#loop-from"), to = $("#loop-to");
+  from.max = to.max = bars;
+  if (!$("#loop").checked || Number(to.value) > bars || !Number(to.value)) to.value = bars;
+  from.value = Math.min(Math.max(1, Number(from.value) || 1), Number(to.value));
+}
+$("#loop").addEventListener("change", () => {
+  $("#loop-range").hidden = !$("#loop").checked;
+  updateLoopRange();
+});
+for (const id of ["#loop-from", "#loop-to"]) {
+  $(id).addEventListener("change", () => {
+    if (Number($("#loop-to").value) < Number($("#loop-from").value)) $("#loop-to").value = $("#loop-from").value;
+    updateLoopRange();
+  });
+}
+
+// Practice: the app shows a note and waits until you play it on the piano, then the next.
+// It follows the top staff (the right hand), in the loop's bars when Loop is on.
+const practice = { on: false, queue: [], position: 0, pressed: new Set() };
+
+function startPractice() {
+  stopStaff();
+  state.selected = null;
+  const { from, to } = playRange();
+  const steps = timeline(state.song);
+  practice.queue = [];
+  steps.forEach((step, index) => {
+    if (step.time < from - 1e-9 || step.time >= to - 1e-9) return;
+    const item = step.items.find((i) => i.part === 0 && i.event.notes.length);
+    if (item) practice.queue.push({ step: index, notes: item.event.notes, midis: item.event.notes.map(toMidi) });
+  });
+  if (!practice.queue.length) return showToast("Put some notes on the staff first.");
+  practice.on = true;
+  practice.position = 0;
+  practice.pressed.clear();
+  $("#practice").setAttribute("aria-pressed", true);
+  render();
+  showPracticeStep();
+}
+function showPracticeStep() {
+  const item = practice.queue[practice.position];
+  const hint = $("#practice-hint");
+  hint.hidden = false;
+  hint.classList.toggle("done", !item);
+  if (!item) {
+    hint.textContent = `🎉 Well done! You played all ${practice.queue.length} notes.`;
+    return endPractice(true);
+  }
+  const names = item.notes.map((n) => prettyName(n)).join(" + ");
+  hint.textContent = `Play ${names}  ·  note ${practice.position + 1} of ${practice.queue.length}`;
+  piano.showHint(item.midis);
+  showPlaying(item.step);
+  keepInView($("#staff .playing"));
+}
+/** A key pressed while practising: the right one (all of a chord) moves on, a wrong one flashes red. */
+function practiceKey(midi) {
+  const item = practice.queue[practice.position];
+  if (!item.midis.includes(midi)) return piano.flashWrong(midi);
+  practice.pressed.add(midi);
+  if (item.midis.every((m) => practice.pressed.has(m))) {
+    practice.position++;
+    practice.pressed.clear();
+    showPracticeStep();
+  }
+}
+function endPractice(keepMessage = false) {
+  if (!practice.on) return;
+  practice.on = false;
+  $("#practice").setAttribute("aria-pressed", false);
+  piano.showHint(null);
+  showPlaying(-1);
+  if (!keepMessage) $("#practice-hint").hidden = true;
+}
+$("#practice").addEventListener("click", () => (practice.on ? endPractice() : startPractice()));
+
+// ---------------------------------------------------------------------------
+// Share: a link with the notes, a MIDI file, a picture
+// ---------------------------------------------------------------------------
+const shareMenu = $("#share-menu");
+document.addEventListener("click", (e) => {
+  if (shareMenu.open && !shareMenu.contains(e.target)) shareMenu.open = false; // a click elsewhere closes it
+});
+$("#share-link").addEventListener("click", async () => {
+  shareMenu.open = false;
+  if (isEmpty(state.song)) return showToast("Put some notes on the staff first.");
+  const url = linkFor(state.song, bpm());
+  try {
+    if (navigator.share && navigator.maxTouchPoints > 0) {
+      await navigator.share({ title: "NoteScale Player", url }); // the phone's own share sheet
+    } else {
+      await navigator.clipboard.writeText(url);
+      showToast("Link copied. Anyone who opens it sees these notes.");
+    }
+  } catch (error) {
+    if (error.name !== "AbortError") window.prompt("Copy this link:", url);
+  }
+});
+$("#export-midi").addEventListener("click", () => {
+  shareMenu.open = false;
+  if (isEmpty(state.song)) return showToast("Put some notes on the staff first.");
+  download(songToMidi(state.song, bpm()), "notes.mid", "audio/midi");
+});
+$("#export-png").addEventListener("click", () => {
+  shareMenu.open = false;
+  if (isEmpty(state.song)) return showToast("Put some notes on the staff first.");
+  const canvas = document.createElement("canvas");
+  drawStaff(canvas, state.song, { showNames: $("#names").checked, width: 1000 });
+  canvas.toBlob((blob) => download(blob, "notes.png"));
+});
+
+// ---------------------------------------------------------------------------
+// Undo and redo: a copy of the song is kept before every change
+// ---------------------------------------------------------------------------
+const changes = { past: [], future: [] }; // copies of the song, as JSON
+const HISTORY_SIZE = 200;
+
+/** Call before changing the song, so the change can be undone. */
+function remember() {
+  endPractice(); // the notes to practise change
+  changes.past.push(JSON.stringify(state.song));
+  if (changes.past.length > HISTORY_SIZE) changes.past.shift();
+  changes.future = [];
+  updateHistoryButtons();
+}
+function travel(from, to) {
+  if (!from.length) return;
+  to.push(JSON.stringify(state.song));
+  stopStaff();
+  state.song = JSON.parse(from.pop());
+  state.highlight = -1;
   state.selected = null;
   render();
+  updateHistoryButtons();
+}
+const undo = () => travel(changes.past, changes.future);
+const redo = () => travel(changes.future, changes.past);
+function updateHistoryButtons() {
+  $("#undo").disabled = changes.past.length === 0;
+  $("#redo").disabled = changes.future.length === 0;
+}
+$("#undo").addEventListener("click", undo);
+$("#redo").addEventListener("click", redo);
+window.addEventListener("keydown", (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.target.closest("input, select, textarea")) return;
+  const key = event.key.toLowerCase();
+  if (key === "z" || key === "y") {
+    event.preventDefault();
+    if (key === "y" || event.shiftKey) redo();
+    else undo();
+  }
 });
-$("#clear").addEventListener("click", () => setSong(emptySong(activePart().clef)));
+
+// The staff and tempo are kept in the browser, so they are still there next time.
+const SAVED = "notescale-player";
+function save() {
+  try {
+    localStorage.setItem(SAVED, JSON.stringify({ song: state.song, tempo: $("#tempo").value }));
+  } catch {
+    // Private browsing or full storage: the app works without saving.
+  }
+}
+function restoreSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVED));
+    if (!Array.isArray(saved?.song?.parts) || saved.song.parts.length === 0) return;
+    const valid = saved.song.parts.every((p) => ["treble", "bass"].includes(p.clef) && p.events.every((e) => DURATIONS[e.duration] && Array.isArray(e.notes)));
+    if (!valid) return;
+    if (saved.song.time) parseTime(`${saved.song.time.beats}/${saved.song.time.unit}`); // throws when broken
+    state.song = saved.song;
+    if (saved.tempo) $("#tempo").value = saved.tempo;
+  } catch {
+    // Nothing saved, or something unreadable: start empty.
+  }
+}
+$("#tempo").addEventListener("change", save);
+$("#clear").addEventListener("click", () => setSong(emptySong(activePart().clef, state.song.time)));
 $("#clef").addEventListener("change", (e) => {
+  remember();
   activePart().clef = e.target.value;
   render();
 });
@@ -124,6 +350,7 @@ function select(part, index) {
 
 /** A tap on an empty spot of the staff: add that note there, with the chosen length. */
 function addAt(part, index, note) {
+  remember();
   state.song.parts[part].events.splice(index, 0, { notes: [note], duration: newLength() });
   state.selected = null;
   render();
@@ -134,6 +361,7 @@ function renderEditBar() {
   const event = selectedEvent();
   $("#edit-bar").hidden = !event;
   $("#edit-hint").hidden = !!event;
+  $("#write-bar").hidden = !!event; // while a note is selected, the edit bar sets its length
   if (!event) return;
   const what = event.notes.length ? event.notes.map((n) => prettyName(n)).join(" + ") : "Rest";
   $("#edit-label").textContent = `${what} · ${DURATIONS[event.duration].label.toLowerCase()}`;
@@ -143,16 +371,11 @@ function renderEditBar() {
   $('#edit-bar [data-edit="dot"]').setAttribute("aria-pressed", isDotted(event.duration));
 }
 
-/** Move a note one step up or down the staff (C → D → E …). Sharps and flats are removed. */
-function moveStep(note, direction) {
-  const d = note.octave * 7 + LETTERS.indexOf(note.letter) + direction;
-  return { ...note, letter: LETTERS[((d % 7) + 7) % 7], octave: Math.floor(d / 7), accidental: "" };
-}
-
 function edit(action) {
   const event = selectedEvent();
   if (!event) return;
   const part = state.song.parts[state.selected.part];
+  if (!["done", "prev", "next"].includes(action)) remember();
   if (action === "done") state.selected = null;
   else if (action === "delete") {
     part.events.splice(state.selected.index, 1);
@@ -181,6 +404,7 @@ for (const button of document.querySelectorAll("#edit-bar [data-edit]")) {
 for (const button of document.querySelectorAll("#edit-bar [data-length]")) {
   button.addEventListener("click", () => {
     const event = selectedEvent();
+    if (event) remember();
     if (event) event.duration = withDot(button.dataset.length, isDotted(event.duration)); // keep the dot
     render();
   });
@@ -194,6 +418,29 @@ window.addEventListener("keydown", (event) => {
   if (action) {
     event.preventDefault();
     edit(action);
+  }
+});
+
+// Shortcuts for writing: 1–5 note length (whole … sixteenth), . dotted, R rest, space play / stop.
+const LENGTH_KEYS = { 1: "w", 2: "h", 3: "q", 4: "8", 5: "16" };
+window.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+  if (event.target.closest("input, select, textarea")) return;
+  const length = LENGTH_KEYS[event.key];
+  if (length) {
+    event.preventDefault();
+    // With a note selected, it changes that note; otherwise the length of new notes.
+    $(state.selected ? `#edit-bar [data-length="${length}"]` : `#duration [data-value="${length}"]`).click();
+  } else if (event.key === "." && !state.selected) {
+    $("#dot").click();
+  } else if (event.key.toLowerCase() === "r") {
+    event.preventDefault();
+    if (state.selected) edit("rest");
+    else $("#rest").click();
+  } else if (event.key === " " && !event.target.closest("button:not(.key), summary, a")) {
+    event.preventDefault(); // (a focused button keeps its own Space)
+    if (state.playing) stopStaff();
+    else playStaff();
   }
 });
 
@@ -216,19 +463,23 @@ const piano = createPiano($("#piano"), {
   onPress(midi) {
     const note = spellMidi(midi, state.scaleNotes);
     delete note.duration; // the length belongs to the event, not the note
-    playNote(note);
+    noteOn(midi, note); // sounds while the key is held, like a real piano
+    if (practice.on) return practiceKey(midi);
     const event = selectedEvent();
     if (event) {
+      remember();
       // Replace the selected note, then select the next one: handy for fixing a picture's notes.
       event.notes = [note];
       const part = state.song.parts[state.selected.part];
       state.selected = state.selected.index + 1 < part.events.length ? { ...state.selected, index: state.selected.index + 1 } : null;
       render();
     } else if ($("#write").checked) {
+      remember();
       activePart().events.push({ notes: [note], duration: newLength() });
       render();
     }
   },
+  onRelease: (midi) => noteOff(midi),
 });
 $("#piano").addEventListener("octavechange", (e) => {
   $("#octave").textContent = `C${e.detail}`;
@@ -247,6 +498,7 @@ $("#dot").addEventListener("click", () => {
   $("#dot").setAttribute("aria-pressed", state.dotted);
 });
 $("#rest").addEventListener("click", () => {
+  remember();
   activePart().events.push({ notes: [], duration: newLength() });
   render();
 });
@@ -277,8 +529,8 @@ $("#scale-write").addEventListener("click", () => {
 });
 $("#scale-play").addEventListener("click", () => {
   const notes = currentScale();
-  state.highlight = -1; // a running "Play" of the staff is stopped by this
-  render();
+  endPractice();
+  stopStaff(); // a running "Play" of the staff is stopped by this
   playSong(songFromNotes(notes), { bpm: bpm(), onStep: (i) => piano.flash(toMidi(notes[i]), 300) });
 });
 
@@ -323,27 +575,50 @@ function showStatus(text, isError = false) {
 }
 
 // The recognizer runs in a background "worker", so the page does not freeze.
-// If the browser cannot do that, it runs here instead.
+// If the browser cannot start one, it runs here instead.
 let worker = null;
 let requestId = 0;
+const waiting = new Map(); // request id → { resolve, reject }
+
 async function recognizeImage(image, options) {
-  try {
-    worker ??= new Worker("js/omr-worker.js", { type: "module" });
-    return await new Promise((resolve, reject) => {
-      const id = ++requestId;
-      worker.onmessage = ({ data }) => data.id === id && (data.error ? reject(new Error(data.error)) : resolve(data.result));
-      worker.onerror = (e) => reject(e);
-      worker.postMessage({ id, image, options });
-    });
-  } catch (error) {
-    console.warn("Reading in the background failed, reading here instead:", error);
-    worker = null;
-    const { recognize } = await import("./omr.js");
-    return recognize(image, options);
+  if (worker !== false) {
+    try {
+      worker ??= startWorker();
+      return await new Promise((resolve, reject) => {
+        const id = ++requestId;
+        waiting.set(id, { resolve, reject });
+        worker.postMessage({ id, image, options });
+      });
+    } catch (error) {
+      if (worker && !error.workerFailed) throw error; // the worker runs, but the picture could not be read
+      console.warn("Reading in the background is not possible, reading here instead:", error);
+      worker = false;
+    }
   }
+  const { recognize } = await import("./omr.js");
+  return recognize(image, options);
 }
 
+function startWorker() {
+  const w = new Worker("js/omr-worker.js", { type: "module" });
+  w.onmessage = ({ data }) => {
+    const request = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (data.error) request?.reject(new Error(data.error));
+    else request?.resolve(data.result);
+  };
+  // The worker could not load (an older browser): every waiting picture is read here instead.
+  w.onerror = (event) => {
+    event.preventDefault();
+    for (const { reject } of waiting.values()) reject(Object.assign(new Error(event.message || "worker failed"), { workerFailed: true }));
+    waiting.clear();
+  };
+  return w;
+}
+
+let reading = 0; // only the last picture chosen is shown
 async function readImage(source) {
+  const mine = ++reading;
   showStatus("Reading the image…");
   try {
     const img = await loadImage(source);
@@ -361,13 +636,14 @@ async function readImage(source) {
     const result = await recognizeImage(ctx.getImageData(0, 0, canvas.width, canvas.height), {
       clef: $("#image-clef").value,
     });
+    if (mine !== reading) return; // another picture was chosen meanwhile
     drawOverlay(ctx, result);
     const found = !isEmpty(result.song) && result.song.parts.length > 0;
     showStatus(result.message, !found);
     if (found) setSong(result.song);
   } catch (error) {
     console.error(error);
-    showStatus("Could not read this image.", true);
+    if (mine === reading) showStatus("Could not read this image.", true);
   }
 }
 
@@ -382,7 +658,7 @@ function loadImage(source) {
   });
 }
 
-/** Show what was found: staff lines in green, note heads in blue with their names. */
+/** Show what was found: staff lines in green, note heads in blue with their names, rests dashed. */
 function drawOverlay(ctx, result) {
   // The recognizer straightened and resized the picture; undo that for drawing.
   const { width, height } = ctx.canvas;
@@ -413,6 +689,14 @@ function drawOverlay(ctx, result) {
       placed.push(head.cx);
       ctx.fillText(prettyName(head.note), head.cx, staff.top - size * (2.2 + below));
     }
+    // Rests in a dashed box, named below the staff.
+    ctx.setLineDash([4 * (result.scale || 1), 3 * (result.scale || 1)]);
+    ctx.strokeStyle = ctx.fillStyle = "#2b7bbb";
+    for (const rest of staff.rests ?? []) {
+      ctx.strokeRect(rest.x0 - 2, rest.y0 - 2, rest.x1 - rest.x0 + 4, rest.y1 - rest.y0 + 4);
+      ctx.fillText("rest", rest.cx, staff.bottom + staff.spacing * 2.6);
+    }
+    ctx.setLineDash([]);
   }
   ctx.restore();
 }
@@ -473,13 +757,32 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 
 $("#version").textContent = VERSION === "dev" ? "development version" : `version ${VERSION}`;
 updateScale();
+restoreSaved();
 render();
+loadSharedNotes();
+window.addEventListener("hashchange", loadSharedNotes);
+
+/** Opened with a link that carries notes (see share.js): put them on the staff. */
+function loadSharedNotes() {
+  try {
+    const shared = songFromLink(location.hash);
+    if (!shared) return;
+    if (shared.tempo) $("#tempo").value = shared.tempo;
+    setSong(shared.song); // what was on the staff before can still be brought back with Undo
+    showToast("These notes came with the link.");
+  } catch (error) {
+    console.warn(error);
+    showToast("The notes in this link could not be read.");
+  }
+  history.replaceState(null, "", location.pathname + location.search); // a reload keeps your own changes
+}
 piano.scrollTo(60);
 // The music font may still be loading on the first draw; draw again once it is ready.
 document.fonts?.ready.then(render);
+let resizeTimer;
 window.addEventListener("resize", () => {
-  clearTimeout(window._resizeTimer);
-  window._resizeTimer = setTimeout(render, 150);
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(render, 150); // once the resizing stops
 });
 
 // Handy for exploring in the browser console: try  nsp.state.song
