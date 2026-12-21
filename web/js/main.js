@@ -1,6 +1,6 @@
 // main.js — connects the page (buttons, tabs, piano, staff) to the music code.
 import {
-  SCALES, ROOTS, LETTERS, DURATIONS, buildScale, stepPattern, spellMidi, toMidi, pitchClass,
+  SCALES, ROOTS, LETTERS, DURATIONS, baseDuration, isDotted, withDot, buildScale, stepPattern, spellMidi, toMidi, pitchClass,
   detectScales, prettyName,
 } from "./music.js";
 import { emptySong, songFromNotes, allNotes, timeline, isEmpty } from "./song.js";
@@ -20,6 +20,7 @@ const state = {
   highlight: -1, // index in timeline(song) that is playing now
   selected: null, // { part, index } of the selected event, or null
   duration: "q", // length for new notes
+  dotted: false, // new notes are dotted (one and a half times as long)
   scaleNotes: [], // the scale chosen on the Scales tab
 };
 
@@ -33,6 +34,7 @@ function render() {
     selected: state.selected,
     showNames: $("#names").checked,
     onSelect: select,
+    onAdd: addAt,
   });
   $("#clef").value = activePart().clef;
 
@@ -40,7 +42,7 @@ function render() {
   const guesses = detectScales(notes);
   $("#scale-guess").textContent = guesses.length
     ? `These notes fit: ${guesses.map((g) => g.name).join(" · ")}`
-    : isEmpty(state.song) ? "No notes yet: play the keyboard, pick a scale, or read an image." : "";
+    : isEmpty(state.song) ? "No notes yet: tap the staff, play the piano, pick a song or scale, or read an image." : "";
   renderEditBar();
 }
 
@@ -73,6 +75,7 @@ function playStaff() {
     onStep: (i) => {
       state.highlight = i;
       render();
+      keepInView($("#staff .playing"));
       for (const { event } of steps[i].items) for (const note of event.notes) piano.flash(toMidi(note), 300);
     },
     onDone: () => {
@@ -81,6 +84,16 @@ function playStaff() {
     },
   });
 }
+/** Scroll the staff (not the page) so that a note is visible. */
+function keepInView(note) {
+  const staff = $("#staff");
+  if (!note) return;
+  const box = note.getBoundingClientRect(), view = staff.getBoundingClientRect();
+  if (box.top < view.top + 20 || box.bottom > view.bottom - 20) {
+    staff.scrollTop += box.top - view.top - view.height / 3;
+  }
+}
+
 $("#stop").addEventListener("click", () => {
   stop();
   state.highlight = -1;
@@ -109,16 +122,25 @@ function select(part, index) {
   if (event?.notes.length) playNote(event.notes, 0.5);
 }
 
+/** A tap on an empty spot of the staff: add that note there, with the chosen length. */
+function addAt(part, index, note) {
+  state.song.parts[part].events.splice(index, 0, { notes: [note], duration: newLength() });
+  state.selected = null;
+  render();
+  playNote(note, 0.5);
+}
+
 function renderEditBar() {
   const event = selectedEvent();
   $("#edit-bar").hidden = !event;
-  $("#edit-hint").hidden = !!event || isEmpty(state.song);
+  $("#edit-hint").hidden = !!event;
   if (!event) return;
   const what = event.notes.length ? event.notes.map((n) => prettyName(n)).join(" + ") : "Rest";
   $("#edit-label").textContent = `${what} · ${DURATIONS[event.duration].label.toLowerCase()}`;
   for (const b of document.querySelectorAll("#edit-bar [data-length]")) {
-    b.classList.toggle("selected", b.dataset.length === event.duration);
+    b.classList.toggle("selected", b.dataset.length === baseDuration(event.duration));
   }
+  $('#edit-bar [data-edit="dot"]').setAttribute("aria-pressed", isDotted(event.duration));
 }
 
 /** Move a note one step up or down the staff (C → D → E …). Sharps and flats are removed. */
@@ -145,6 +167,8 @@ function edit(action) {
     event.notes = event.notes.map((n) => ({ ...n, accidental: action === "n" ? "" : action }));
   } else if (action === "rest") {
     event.notes = [];
+  } else if (action === "dot") {
+    event.duration = withDot(event.duration, !isDotted(event.duration));
   }
   render();
   const now = selectedEvent();
@@ -157,7 +181,7 @@ for (const button of document.querySelectorAll("#edit-bar [data-edit]")) {
 for (const button of document.querySelectorAll("#edit-bar [data-length]")) {
   button.addEventListener("click", () => {
     const event = selectedEvent();
-    if (event) event.duration = button.dataset.length;
+    if (event) event.duration = withDot(button.dataset.length, isDotted(event.duration)); // keep the dot
     render();
   });
 }
@@ -165,7 +189,7 @@ window.addEventListener("keydown", (event) => {
   if (!state.selected || event.target.closest("input, select, textarea")) return;
   const action = {
     ArrowUp: "up", ArrowDown: "down", ArrowLeft: "prev", ArrowRight: "next",
-    Delete: "delete", Backspace: "delete", Escape: "done",
+    Delete: "delete", Backspace: "delete", Escape: "done", ".": "dot",
   }[event.key];
   if (action) {
     event.preventDefault();
@@ -201,7 +225,7 @@ const piano = createPiano($("#piano"), {
       state.selected = state.selected.index + 1 < part.events.length ? { ...state.selected, index: state.selected.index + 1 } : null;
       render();
     } else if ($("#write").checked) {
-      activePart().events.push({ notes: [note], duration: state.duration });
+      activePart().events.push({ notes: [note], duration: newLength() });
       render();
     }
   },
@@ -216,8 +240,14 @@ for (const button of document.querySelectorAll("#duration button")) {
     for (const b of document.querySelectorAll("#duration button")) b.classList.toggle("selected", b === button);
   });
 }
+/** The length for new notes and rests: the chosen note length, dotted or not. */
+const newLength = () => withDot(state.duration, state.dotted);
+$("#dot").addEventListener("click", () => {
+  state.dotted = !state.dotted;
+  $("#dot").setAttribute("aria-pressed", state.dotted);
+});
 $("#rest").addEventListener("click", () => {
-  activePart().events.push({ notes: [], duration: state.duration });
+  activePart().events.push({ notes: [], duration: newLength() });
   render();
 });
 
@@ -255,7 +285,7 @@ $("#scale-play").addEventListener("click", () => {
 // ---------------------------------------------------------------------------
 // Songs tab: load a piece onto the staff and play it
 // ---------------------------------------------------------------------------
-const LEVEL_STARS = { Beginner: "★", Easy: "★★", Intermediate: "★★★" };
+const LEVEL_STARS = { Beginner: "★", Easy: "★★", Intermediate: "★★★", Advanced: "★★★★" };
 for (const song of SONGS) {
   const button = document.createElement("button");
   button.className = "song";

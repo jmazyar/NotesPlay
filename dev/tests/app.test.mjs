@@ -156,6 +156,59 @@ test("a note on the staff can be tapped and changed", async () => {
   await page.close();
 });
 
+test("tapping an empty spot on the staff adds a note there", async () => {
+  await openApp();
+  const stave = await page.locator("#staff .vf-stave").first().boundingBox();
+  const y = stave.y + stave.height / 2;
+  // A faint note head shows which note a tap would add.
+  await page.mouse.move(stave.x + 300, y);
+  const preview = await page.textContent("#staff .staff-ghost text");
+  assert.match(preview, /^[A-G]$/);
+  await page.mouse.click(stave.x + 300, y);
+  const first = await events();
+  assert.equal(first.length, 2);
+  assert.equal(first[0], preview);
+  // Lower on the staff, to the right: a lower note after the first one.
+  const after = await page.locator("#staff .note-target").first().boundingBox();
+  await page.mouse.click(after.x + after.width + 80, y + 20);
+  const two = (await events()).split(" ");
+  assert.equal(two.length, 2);
+  assert.equal(two[0], first);
+  // Left of the first note: it goes before it.
+  const firstBox = await page.locator("#staff .note-target").first().boundingBox();
+  await page.mouse.click(firstBox.x - 15, y - 20);
+  const three = (await events()).split(" ");
+  assert.equal(three.length, 3);
+  assert.deepEqual(three.slice(1), two);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("dotted notes can be written and changed", async () => {
+  await openApp();
+  const lengths = () => page.evaluate(() => nsp.state.song.parts[0].events.map((e) => e.duration).join(" "));
+  await page.click('#duration [data-value="h"]');
+  await page.click("#dot");
+  assert.equal(await page.getAttribute("#dot", "aria-pressed"), "true");
+  await page.click('.key[data-midi="67"]'); // G4, dotted half
+  await page.click("#dot"); // dot off again
+  await page.click('#duration [data-value="q"]');
+  await page.click('.key[data-midi="69"]'); // A4, quarter
+  assert.equal(await lengths(), "h. q");
+  assert.equal(await page.locator("#staff .vf-stavenote").count(), 2);
+  // The edit bar adds or removes the dot, and changing the length keeps it.
+  await page.locator("#staff .note-target").nth(1).click();
+  await page.click('#edit-bar [data-edit="dot"]');
+  assert.equal(await lengths(), "h. q.");
+  assert.match(await page.textContent("#edit-label"), /dotted quarter/);
+  await page.click('#edit-bar [data-length="8"]');
+  assert.equal(await lengths(), "h. 8.");
+  await page.keyboard.press("."); // the . key does the same
+  assert.equal(await lengths(), "h. 8");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("the sound can be switched to the synthesizer", async () => {
   await openApp();
   await page.click(".settings summary");
@@ -262,8 +315,16 @@ const scores = [
     want: "E4/q D4/q C4/q D4/q E4/q E4/q E4/h",
     wantParts: ["E4/q D4/q C4/q D4/q E4/q E4/q E4/h", "C3/h G2/h C3+E3+G3/w"],
   },
+  {
+    name: "dotted notes",
+    notes: "G4/h. A4/q B4/q. C5/8 D5/q. E5/8 F4/w. A4/h C4/q. D4/8 B4/h. G5/q",
+    want: "G4/h. A4/q B4/q. C5/8 D5/q. E5/8 F4/w. A4/h C4/q. D4/8 B4/h. G5/q",
+  },
+  { name: "dotted chords and beams", beam: true, notes: "C4+E4+G4/h. F4+A4/q G4/8. A4/8 B4/q. C5/8", want: "C4+E4+G4/h. F4+A4/q G4/8. A4/8 B4/q. C5/8" },
+  { name: "dotted bass notes", clef: "bass", notes: "C3/h. E3/q G2/q. A2/8 F3/h.", want: "C3/h. E3/q G2/q. A2/8 F3/h." },
   { name: "small picture", scale: 0.7, notes: "C4 E4 G4 C5 A4/h F4", want: "C4/q E4/q G4/q C5/q A4/h F4/h" },
   { name: "large picture", scale: 2.2, notes: "C4 E4 G4 C5 A4/h F#4", want: "C4/q E4/q G4/q C5/q A4/h F#4/h" },
+  { name: "dotted photo", photo: { angle: 1 }, scale: 1.6, notes: "E4/q. D4/8 C4/h G4/h. E4/q", want: "E4/q. D4/8 C4/h G4/h. E4/q" },
   { name: "photo", photo: { angle: 0 }, scale: 1.6, key: "D", beam: true, notes: "D4 E4 F4 G4 A4/h B4/8 C5 D5/q", want: "D4/q E4/q F#4/q G4/q A4/h B4/8 C#5/8 D5/q" },
   { name: "tilted photo", photo: { angle: 1.5 }, scale: 1.6, notes: "C4 E4 G4 C5 A4/h F4 D5", want: "C4/q E4/q G4/q C5/q A4/h F4/h D5/h" },
   { name: "tilted the other way", photo: { angle: -3, blur: 1.2 }, scale: 1.6, notes: "G4 B4 D5 G5/h E5/8 C5 A4/q", want: "G4/q B4/q D5/q G5/h E5/8 C5/8 A4/q" },

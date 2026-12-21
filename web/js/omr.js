@@ -12,7 +12,7 @@
 //   5. "Open" the picture with a round brush: thin things (stems, ledger lines,
 //      sharps, text) disappear, round fat things (note heads) stay.
 //   6. Every blob that is note-head sized is a note. Its height on the staff
-//      gives its pitch; hollow or filled, stem, and flag give its length;
+//      gives its pitch; hollow or filled, stem, flag and a dot after it give its length;
 //      a sharp, flat or natural just left of it, or the key signature, changes it.
 //
 // The input is an ImageData-like object { width, height, data } (RGBA bytes),
@@ -79,7 +79,7 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
   const opened = openRound(clean, w, h, spacing * 0.36);
 
   // --- 6. note heads ---------------------------------------------------------
-  const page = { img: clean, holes, opened, w, h };
+  const page = { img: clean, ink, holes, opened, w, h };
   const shapes = components(clean, w, h); // whole symbols: clefs, accidentals
   const blobs = components(opened, w, h); // fat parts: note heads
 
@@ -118,7 +118,10 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
       // A sharp or natural has long strokes on both sides of its middle: not a note.
       if (head.stem?.bothSides) return false;
       // A flat looks like a tiny note whose stem is on the left and goes up: not a note.
-      return !(head.stem && head.stem.side === "left" && head.stem.up);
+      if (head.stem && head.stem.side === "left" && head.stem.up) return false;
+      // The flag of an eighth note whose stem goes up hangs from the top of the stem and
+      // can look like a head there. It shares its stem with the real note far below.
+      return !isFlagOf(head, heads, s);
     });
 
     // Accidentals just left of each head, and the key signature after the clef
@@ -134,6 +137,7 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
       const hollow = isHollow(page, head, s);
       const flag = head.stem && hasFlagOrBeam(page, head.stem, s);
       head.duration = hollow ? (head.stem ? "h" : "w") : flag ? "8" : "q";
+      if (hasDot(page, head, s)) head.duration += "."; // dotted: one and a half times as long
       head.note = { ...base, accidental: accidental === "n" ? "" : accidental, duration: head.duration };
     }
 
@@ -144,6 +148,8 @@ function recognizeGray({ gray, ink: knownInk, width: w, height: h }, clef, debug
     for (const head of notes) {
       if (chord && Math.abs(head.cx - chord.cx) < 0.6 * s) {
         chord.event.notes.push(head.note);
+        // In a chord, one dotted head (the others' dots may touch the heads) makes it all dotted.
+        if (head.duration.endsWith(".") && !chord.event.duration.endsWith(".")) chord.event.duration += ".";
       } else {
         chord = { cx: head.cx, event: { notes: [head.note], duration: head.duration } };
         staff.events.push(chord.event);
@@ -637,6 +643,73 @@ function findStem({ img, opened, w, h }, head, s) {
   }
   if (best) best.bothSides = sides.size === 2;
   return best;
+}
+
+/**
+ * A dotted note has a small round dot just right of its head, in a space
+ * (a head on a line gets its dot in the space above). The dot is a solid blob
+ * about half a space wide: stems, ledger lines, flags, accidentals and the next
+ * note's head are all longer or bigger.
+ */
+function hasDot(page, head, s) {
+  // The picture before the staff lines were erased: a dot on a line stays whole.
+  // Staff and ledger lines themselves are skipped because they are thin (see below).
+  const { ink: img, w, h } = page;
+  let x0 = head.x1 + 0.15 * s;
+  if (head.stem && head.stem.side === "right") x0 = Math.max(x0, stemEdges(page, head.stem).right + 2);
+  // After an up stem with a flag, the dot is pushed further right, past the flag.
+  const x1 = head.x1 + (head.stem?.side === "right" ? 1.9 : 1.3) * s;
+  const y0 = head.cy - 0.85 * s, y1 = head.cy + 0.45 * s;
+  // Staff and ledger lines are thin: ink counts only where it is at least 0.3
+  // spaces tall, so a dot drawn on a line is still found on its own.
+  const tall = (p) => {
+    let n = 1;
+    for (let q = p - w; q >= 0 && img[q] && n < 0.3 * s; q -= w) n++;
+    for (let q = p + w; q < w * h && img[q] && n < 0.3 * s; q += w) n++;
+    return n >= 0.3 * s;
+  };
+  const ink = (p) => img[p] && tall(p);
+  const seen = new Set();
+  for (let y = Math.max(0, Math.round(y0)); y <= Math.min(h - 1, Math.round(y1)); y++) {
+    for (let x = Math.max(0, Math.round(x0)); x <= Math.min(w - 1, Math.round(x1)); x++) {
+      const start = y * w + x;
+      if (!ink(start) || seen.has(start)) continue;
+      // Measure this piece of ink, but give up as soon as it gets too big for a dot.
+      const stack = [start];
+      seen.add(start);
+      let n = 0, left = x, right = x, top = y, bottom = y, tooBig = false;
+      while (stack.length) {
+        const p = stack.pop();
+        const px = p % w, py = (p - px) / w;
+        n++;
+        left = Math.min(left, px); right = Math.max(right, px);
+        top = Math.min(top, py); bottom = Math.max(bottom, py);
+        if (right - left > 0.8 * s || bottom - top > 0.8 * s) { tooBig = true; break; }
+        for (const q of [p - 1, p + 1, p - w, p + w]) {
+          if (q >= 0 && q < w * h && !seen.has(q) && Math.abs((q % w) - px) <= 1 && ink(q)) { seen.add(q); stack.push(q); }
+        }
+      }
+      if (tooBig) continue;
+      // What is left is the middle of the dot (its round edges are short, so they
+      // are skipped too): at least 0.2 spaces wide, 0.3 tall, and solid.
+      const bw = right - left + 1, bh = bottom - top + 1;
+      if (bw >= 0.2 * s && bh >= 0.3 * s && n >= 0.6 * bw * bh) return true;
+    }
+  }
+  return false;
+}
+
+/** Is this "head" really the flag at the top of another note's up stem? */
+function isFlagOf(head, heads, s) {
+  if (!head.stem || head.stem.side !== "left" || head.stem.up) return false;
+  return heads.some(
+    (other) =>
+      other !== head &&
+      other.stem?.side === "right" &&
+      other.stem.up &&
+      Math.abs(other.stem.x - head.stem.x) <= 0.3 * s &&
+      other.cy > head.cy + 1.5 * s
+  );
 }
 
 /** Eighth notes have a flag or a beam at the far end of the stem. */

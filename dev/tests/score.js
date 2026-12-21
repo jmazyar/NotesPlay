@@ -4,13 +4,14 @@
 //
 // A score is written as text, for example:
 //   { clef: "treble", key: "G", notes: "G4/q A4 B4 C5+E5/h F#4/8 F#4/8", beam: true }
-// Each note: letter, optional accidental (# b n), octave, optional /duration.
+// Each note: letter, optional accidental (# b n), octave, optional /duration
+// (w h q 8, with a "." for a dotted note: "q.").
 // Notes joined with + form a chord. The duration carries over to the next notes.
 // A row can also be a list of parts drawn as one piano system (brace + line):
 //   rows: [[{ clef: "treble", notes: "E4/q D4" }, { clef: "bass", notes: "C3/h" }]]
 
 window.renderAndRead = async function renderAndRead(score) {
-  const { Renderer, Stave, StaveNote, StaveConnector, Accidental, Formatter, Voice, Beam } = VexFlow;
+  const { Renderer, Stave, StaveNote, StaveConnector, Accidental, Formatter, Voice, Beam, Dot } = VexFlow;
   const scale = score.scale ?? 1;
   const width = score.width ?? 900;
   // Each row is a system: one stave, or several staves joined like piano music.
@@ -55,12 +56,15 @@ window.renderAndRead = async function renderAndRead(score) {
         const [pitches, d] = token.split("/");
         if (d) duration = d;
         const parsed = pitches.split("+").map((p) => /^([A-G])(#|b|n)?(\d)$/.exec(p));
+        const dots = duration.endsWith(".") ? 1 : 0;
         const note = new StaveNote({
           clef: part.clef,
           keys: parsed.map((m) => `${m[1].toLowerCase()}/${m[3]}`),
-          duration,
+          duration: duration.replace(".", ""),
+          dots,
           autoStem: true,
         });
+        if (dots) Dot.buildAndAttach([note], { all: true });
         parsed.forEach((m, k) => m[2] && note.addModifier(new Accidental(m[2]), k));
         return note;
       });

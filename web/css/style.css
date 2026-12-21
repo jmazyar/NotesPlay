@@ -1,15 +1,15 @@
 /* NoteScale Player — styles. Mobile first; wider screens get more room.
-   All colours live in the variables below: a light sky blue, with a warm
-   orange for the selected note. The dark theme only changes the variables. */
+   All colours live in the variables below: light grey and white, a light sky
+   blue for buttons, and a warm orange for the selected note. */
 
 :root {
-  --bg: #f3f7fb;
+  --bg: #eef0f3; /* light grey */
   --card: #ffffff;
   --text: #1f2a37;
   --muted: #6b7889;
-  --border: #e1e8f0;
-  --fill: #edf2f8; /* buttons and fields */
-  --fill-hover: #e2eaf4;
+  --border: #dde1e7;
+  --fill: #eceff3; /* buttons and fields */
+  --fill-hover: #e1e5eb;
   --pill: #ffffff; /* the chosen item of a segmented control */
   --accent: #3e94d6; /* light sky blue */
   --accent-strong: #2b7bbb;
@@ -23,7 +23,7 @@
   --edit-border: #fdd5a8;
   --edit-text: #b45f1b;
   --paper: #ffffff;
-  --header-bg: rgba(255, 255, 255, 0.75);
+  --header-bg: rgba(255, 255, 255, 0.8);
   --radius: 20px;
   --radius-sm: 12px;
   --shadow: 0 1px 2px rgba(31, 42, 55, 0.04), 0 12px 32px -18px rgba(31, 42, 55, 0.18);
@@ -33,27 +33,6 @@
   font-family: "Inter", "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141a21;
-    --card: #1c232c;
-    --text: #e4eaf1;
-    --muted: #93a0b0;
-    --border: #2b3542;
-    --fill: #252e39;
-    --fill-hover: #2f3a47;
-    --pill: #3a4757;
-    --accent: #7cc0ef;
-    --accent-strong: #9fd2f5;
-    --accent-soft: #1f3446;
-    --on-accent: #0f1c27;
-    --header-bg: rgba(28, 35, 44, 0.75);
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -18px rgba(0, 0, 0, 0.7);
-    --shadow-pill: 0 1px 3px rgba(0, 0, 0, 0.4);
-    color-scheme: dark;
-  }
 }
 
 * { box-sizing: border-box; }
@@ -169,12 +148,15 @@ kbd {
   color: var(--text);
 }
 
-/* Staff: always drawn on white "paper", also in the dark theme */
+/* Staff: drawn on white "paper" */
 .staff {
   width: 100%;
   min-height: 150px;
   margin-top: 14px;
-  overflow-x: auto;
+  overflow: auto;
+  max-height: min(56vh, 520px); /* long songs scroll here, so the piano stays in sight */
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable; /* room for a scrollbar, so the width does not change */
   background: var(--paper);
   border-radius: 14px;
   border: 1px solid var(--border);
@@ -183,7 +165,7 @@ kbd {
 }
 .staff svg { display: block; }
 
-/* Editing a selected note: the bar stays light, also in the dark theme */
+/* Editing a selected note */
 .edit-bar {
   margin-top: 12px;
   padding: 8px 10px;
@@ -201,6 +183,9 @@ kbd {
 .edit-bar [data-edit="#"], .edit-bar [data-edit="b"], .edit-bar [data-edit="n"] { font-size: 1.2rem; }
 .note-target { fill: transparent; stroke: none; cursor: pointer; pointer-events: all; }
 #staff .vf-stavenote, #staff .vf-stavenote * { pointer-events: none; } /* taps go to the .note-target boxes */
+.staff-add { cursor: pointer; pointer-events: all; }
+.staff-ghost { pointer-events: none; fill: rgba(43, 123, 187, 0.35); }
+.staff-ghost text { font: 600 11px system-ui, sans-serif; fill: #2b7bbb; }
 .note-target:hover { fill: rgba(62, 148, 214, 0.12); }
 
 /* Segmented controls (tabs, note length): a white pill on a soft track */
@@ -229,6 +214,10 @@ kbd {
   box-shadow: var(--shadow-pill);
 }
 .segmented button.selected { color: var(--accent-strong); }
+
+/* On/off buttons, such as "Dotted" */
+.toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.edit-bar .toggle[aria-pressed="true"] { background: #fff; color: var(--edit-text); box-shadow: inset 0 0 0 1.5px var(--edit-text); }
 
 .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; }
 .swatch.root { background: var(--root); }
@@ -278,6 +267,7 @@ kbd {
 .badge.level-beginner { background: var(--accent-soft); color: var(--accent-strong); }
 .badge.level-easy { background: #e3f4f1; color: #2f7d6f; }
 .badge.level-intermediate { background: #fdf0dc; color: #a2672a; }
+.badge.level-advanced { background: #f3e8fb; color: #7c4a9e; }
 
 /* Image */
 .samples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }

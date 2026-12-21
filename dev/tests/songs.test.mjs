@@ -11,6 +11,8 @@ test("song text is read into notes, chords and rests", () => {
     events.map((e) => `${e.notes.map((n) => n.letter + n.accidental + n.octave).join("+") || "R"}/${e.duration}`),
     ["C4/h", "E4+G4/h", "R/q", "F#3/8"]
   );
+  assert.deepEqual(parseEvents("G4/q. A4/8 B4/h.").map((e) => e.duration), ["q.", "8", "h."]);
+  assert.throws(() => parseEvents("C4/x"), /Unknown note length/);
 });
 
 test("every sample song can be read, and its hands are equally long", () => {

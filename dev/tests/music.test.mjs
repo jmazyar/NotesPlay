@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildScale, stepPattern, toMidi, fromMidi, frequency, parseNote, detectScales, spellMidi, prettyName, SCALES,
+  DURATIONS, baseDuration, isDotted, withDot,
 } from "../../web/js/music.js";
 
 const names = (notes) => notes.map((n) => `${n.letter}${n.accidental}${n.octave}`).join(" ");
@@ -67,4 +68,15 @@ test("black keys are spelled to fit the chosen scale", () => {
   assert.equal(prettyName(spellMidi(70, buildScale("F", "major"))), "B♭4");
   assert.equal(prettyName(spellMidi(58, buildScale("F", "major"))), "B♭3");
   assert.equal(prettyName(spellMidi(70, buildScale("C", "major"))), "A♯4");
+});
+
+test("a dot makes a note one and a half times as long", () => {
+  for (const d of ["w", "h", "q", "8"]) assert.equal(DURATIONS[`${d}.`].beats, DURATIONS[d].beats * 1.5);
+  assert.equal(DURATIONS["h."].beats, 3);
+  assert.equal(baseDuration("q."), "q");
+  assert.equal(isDotted("q."), true);
+  assert.equal(isDotted("q"), false);
+  assert.equal(withDot("h", true), "h.");
+  assert.equal(withDot("h.", false), "h");
+  assert.equal(withDot("h.", true), "h.");
 });

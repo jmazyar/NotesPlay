@@ -6,6 +6,7 @@
 //   song  = { parts: [ part, part, ... ] }
 //   part  = { clef: "treble" | "bass", events: [ event, event, ... ] }
 //   event = { notes: [ note, ... ], duration: "w" | "h" | "q" | "8" }
+//           (a "." after the duration makes it dotted: "q." lasts 1½ beats)
 //
 // An event with one note is a single note, with more notes a chord, and with
 // no notes a rest (silence). The events of a part follow one after another.

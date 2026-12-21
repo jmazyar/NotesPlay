@@ -6,7 +6,8 @@
 // letter:     C D E F G A B
 // accidental: "" (natural), "#" (sharp) or "b" (flat)
 // octave:     4 is the octave that starts at middle C (C4)
-// duration:   "w" whole, "h" half, "q" quarter, "8" eighth
+// duration:   "w" whole, "h" half, "q" quarter, "8" eighth; a "." after it
+//             makes it a dotted note ("h." dotted half), see DURATIONS
 
 export const LETTERS = ["C", "D", "E", "F", "G", "A", "B"];
 
@@ -18,12 +19,24 @@ const ACCIDENTAL_SHIFT = { "": 0, "#": 1, "b": -1, "##": 2, "bb": -2 };
 // Spelling used for black keys when no scale tells us better.
 const SHARP_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 
+// Note lengths in beats (quarter notes). A dot after a note makes it one and a
+// half times as long: a dotted half lasts 2 + 1 = 3 beats.
 export const DURATIONS = {
   w: { label: "Whole", beats: 4 },
   h: { label: "Half", beats: 2 },
   q: { label: "Quarter", beats: 1 },
   "8": { label: "Eighth", beats: 0.5 },
+  "w.": { label: "Dotted whole", beats: 6 },
+  "h.": { label: "Dotted half", beats: 3 },
+  "q.": { label: "Dotted quarter", beats: 1.5 },
+  "8.": { label: "Dotted eighth", beats: 0.75 },
 };
+
+/** The length without its dot: "h." → "h". */
+export const baseDuration = (duration) => duration.replace(".", "");
+export const isDotted = (duration) => duration.endsWith(".");
+/** Add or remove the dot: withDot("q", true) → "q.". */
+export const withDot = (duration, dotted) => baseDuration(duration) + (dotted ? "." : "");
 
 /** MIDI number of a note (C4 = 60, A4 = 69). */
 export function toMidi(note) {

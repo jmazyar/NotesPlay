@@ -6,8 +6,7 @@
   <title>NoteScale Player</title>
   <meta name="description" content="Read notes from a photo and play them, or play the piano and see the notes on the staff. Scales, modes and more.">
   <meta name="author" content="Javad Mazyar">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1c232c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -63,12 +62,18 @@
           <button data-length="q" title="Quarter note">¼</button>
           <button data-length="8" title="Eighth note">⅛</button>
         </div>
+        <button data-edit="dot" class="toggle" aria-pressed="false" title="Dotted note: one and a half times as long (. key)">• Dot</button>
         <button data-edit="rest" title="Make it a rest (silence)">Rest</button>
         <button data-edit="delete" title="Delete (Delete key)">Delete</button>
         <button data-edit="done" class="primary" title="Done (Esc key)">Done</button>
       </div>
-      <p id="edit-hint" class="hint" hidden>Tap a note to change it. With a note selected, a piano key replaces it.</p>
+      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to add a note there, or tap a note to change it.</p>
       <p id="scale-guess" class="hint"></p>
+    </section>
+
+    <!-- The piano sits right under the staff, so you see both while you play -->
+    <section class="card piano-card">
+      <div id="piano"></div>
     </section>
 
     <p id="ios-hint" class="hint card" hidden>🔈 No sound? On iPhone and iPad, turn off the silent switch on the side of the device.</p>
@@ -90,6 +95,7 @@
           <button data-value="q" class="selected" title="Quarter note">♩ Quarter</button>
           <button data-value="8" title="Eighth note">♪ Eighth</button>
         </div>
+        <button id="dot" class="toggle" aria-pressed="false" title="Dotted note: one and a half times as long. A dotted half lasts 3 beats, a dotted quarter 1½.">• Dotted</button>
         <button id="rest" title="Add a rest (silence) of this length">Rest</button>
         <label class="check"><input id="write" type="checkbox" checked> Write notes to the staff</label>
       </div>
@@ -146,11 +152,6 @@
         Everything happens on your device: the picture is not uploaded.</p>
       <p id="image-status" class="status" role="status"></p>
       <div class="image-view"><canvas id="image-canvas" hidden></canvas></div>
-    </section>
-
-    <!-- The piano is shared by all tabs -->
-    <section class="card piano-card">
-      <div id="piano"></div>
     </section>
 
     <details class="card settings">
