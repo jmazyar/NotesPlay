@@ -42,5 +42,5 @@ export function startServer(port = 8000) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.argv[2]) || 8000;
   await startServer(port);
-  console.log(`NoteScale Player: http://localhost:${port}  (Ctrl+C to stop)`);
+  console.log(`NotesPlay: http://localhost:${port}  (Ctrl+C to stop)`);
 }

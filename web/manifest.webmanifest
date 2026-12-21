@@ -1,6 +1,6 @@
 {
-  "name": "NoteScale Player",
-  "short_name": "NoteScale",
+  "name": "NotesPlay",
+  "short_name": "NotesPlay",
   "description": "Read notes from a photo and play them, or play the piano and see the notes on the staff.",
   "start_url": "./",
   "scope": "./",

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NoteScale Player</title>
+  <title>NotesPlay</title>
   <meta name="description" content="Read notes from a photo and play them, or play the piano and see the notes on the staff. Scales, modes and more.">
   <meta name="author" content="Javad Mazyar">
   <meta name="theme-color" content="#ffffff">
@@ -21,7 +21,7 @@
     <div class="brand">
       <img src="icons/icon.svg" alt="" width="40" height="40">
       <div>
-        <h1>NoteScale Player</h1>
+        <h1>NotesPlay</h1>
         <p class="tagline">Play notes, read music, learn scales</p>
       </div>
     </div>
@@ -168,7 +168,6 @@
       <button role="tab" data-tab="songs" aria-selected="false"><span aria-hidden="true">🎵</span> Songs</button>
       <button role="tab" data-tab="scales" aria-selected="false"><span aria-hidden="true">🎼</span> Scales</button>
       <button role="tab" data-tab="image" aria-selected="false"><span aria-hidden="true">📷</span> Image</button>
-      <button role="tab" data-tab="quiz" aria-selected="false"><span aria-hidden="true">🧠</span> Quiz</button>
     </nav>
 
     <section class="card tab-panel" data-panel="keyboard">
@@ -243,27 +242,6 @@
 
     <div id="toast" class="toast" role="status" hidden></div>
 
-    <section class="card tab-panel" data-panel="quiz" hidden>
-      <p class="hint first">Which note is this? Play it on the piano (any octave), or tap its letter.</p>
-      <div class="toolbar">
-        <label>Clef
-          <select id="quiz-clef">
-            <option value="treble">Treble</option>
-            <option value="bass">Bass</option>
-          </select>
-        </label>
-        <label>Notes
-          <select id="quiz-level">
-            <option value="easy">On the staff</option>
-            <option value="hard">Also above and below it</option>
-          </select>
-        </label>
-        <span class="quiz-score" role="status"></span>
-      </div>
-      <div id="quiz-staff" class="quiz-staff"></div>
-      <div class="quiz-letters" role="group" aria-label="Answer"></div>
-      <p class="quiz-feedback" role="status"></p>
-    </section>
 
     <details class="card settings">
       <summary>Settings</summary>
@@ -286,8 +264,8 @@
       Built with <a href="https://www.vexflow.com/">VexFlow</a> and <a href="https://tonejs.github.io/">Tone.js</a></p>
     <p>Piano sound: Salamander Grand Piano by Alexander Holm
       (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)</p>
-    <p><a href="https://github.com/jmazyar/NoteScale-Player">Source on GitHub</a> ·
-      <a href="https://github.com/jmazyar/NoteScale-Player/blob/main/LICENSE">MIT License</a> ·
+    <p><a href="https://github.com/jmazyar/NotesPlay">Source on GitHub</a> ·
+      <a href="https://github.com/jmazyar/NotesPlay/blob/main/LICENSE">MIT License</a> ·
       <a href="https://github.com/sponsors/jmazyar">Sponsor</a> ·
       <span id="version">dev</span></p>
   </footer>

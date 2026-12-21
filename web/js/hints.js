@@ -57,8 +57,6 @@ export const HINTS = {
   "#add-hand": "A second staff, in bass clef, for the left hand: both are played together.",
   '#write-hand [data-hand="0"]': "New notes go to the top staff: the right hand.",
   '#write-hand [data-hand="1"]': "New notes go to the bottom staff: the left hand.",
-  "#quiz-level": "On the staff: notes on its five lines and four spaces. Also above and below: notes on short extra lines (ledger lines) too.",
-  "#quiz-clef": "Treble clef for the higher notes (right hand), bass clef for the lower ones (left hand).",
   "#write": "When this is on, every key you play is written on the staff.",
   // Cropping a picture (Image tab)
   "#crop-left": "⟲ Turns the picture a quarter turn to the left, so the music is the right way up.",

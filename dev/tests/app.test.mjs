@@ -23,7 +23,7 @@ async function openApp() {
   page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem("notescale-welcomed", "1")); // no welcome screen
+  await page.addInitScript(() => localStorage.setItem("notesplay-welcomed", "1")); // no welcome screen
   await page.goto(URL);
   await page.waitForFunction(() => window.nsp);
   return page;
@@ -76,23 +76,6 @@ test("several notes: select, change, copy and paste; drag a note up", async () =
   await page.close();
 });
 
-test("the note quiz: answer on the piano or with a letter", async () => {
-  await openApp();
-  await page.click('[data-tab="quiz"]');
-  assert.equal(await page.locator("#quiz-staff .vf-stavenote").count(), 1);
-  const before = await page.evaluate(() => document.querySelector("#quiz-staff svg").outerHTML);
-  await page.click('.quiz-letters [data-letter="C"]');
-  assert.match(await page.textContent(".quiz-feedback"), /Right|Not quite/);
-  assert.match(await page.textContent(".quiz-score"), /of 1 right/);
-  await page.waitForFunction((b) => document.querySelector("#quiz-staff svg").outerHTML !== b, before, { timeout: 4000 });
-  // A piano key answers too, and writes nothing on the staff.
-  await page.click('.key[data-midi="60"]');
-  assert.match(await page.textContent(".quiz-score"), /of 2 right/);
-  assert.equal(await events(), "");
-  assert.deepEqual(errors, []);
-  await page.close();
-});
-
 test("the first visit offers three big choices", async () => {
   page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   errors = [];
@@ -126,7 +109,7 @@ test("notes can be coloured by pitch", async () => {
 
 test("the app opens without errors", async () => {
   await openApp();
-  assert.equal(await page.title(), "NoteScale Player");
+  assert.equal(await page.title(), "NotesPlay");
   assert.equal(await page.locator("#staff svg").count(), 1);
   assert.equal(await page.locator(".key").count(), 37); // C3 … C6
   assert.deepEqual(errors, []);
@@ -180,7 +163,7 @@ test("every change can be undone and redone, and the staff is kept for next time
 test("a damaged saved staff does not break the app", async () => {
   await openApp();
   await page.evaluate(() =>
-    localStorage.setItem("notescale-player", JSON.stringify({ song: { parts: [{ clef: "treble", events: [{ notes: [{ letter: "X" }], duration: "q" }] }] } }))
+    localStorage.setItem("notesplay-player", JSON.stringify({ song: { parts: [{ clef: "treble", events: [{ notes: [{ letter: "X" }], duration: "q" }] }] } }))
   );
   await page.reload();
   await page.waitForFunction(() => window.nsp);
@@ -871,7 +854,7 @@ test("the app works offline after the first visit", async () => {
   await p.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await p.reload();
-  assert.equal(await p.title(), "NoteScale Player");
+  assert.equal(await p.title(), "NotesPlay");
   await p.waitForFunction(() => window.nsp);
   await context.close();
 });

@@ -7,7 +7,6 @@ import { connectMidi, midiInputPossible, midiWasConnected } from "./midi-input.j
 import { $, state, activePart, selectedEvent, newLength } from "./app.js";
 import { render, remember, keepNoteInView } from "./sheet.js";
 import { practising, practiceKey } from "./practice.js";
-import { quiz } from "./tabs.js";
 
 export let piano = null; // made by setUpKeyboard()
 
@@ -50,7 +49,6 @@ function onPress(midi) {
   delete note.duration; // the length belongs to the event, not the note
   noteOn(midi, note); // sounds while the key is held, like a real piano
   if (practising()) return practiceKey(midi);
-  if (!$('[data-panel="quiz"]').hidden) return quiz.answerKey(midi); // the quiz is open: an answer
   // Keys pressed while another written key is still held down join it: a chord.
   const now = performance.now();
   const chord = chordToJoin(fromMidi, now);

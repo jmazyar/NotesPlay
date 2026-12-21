@@ -1,7 +1,7 @@
 // midi-input.js — play the app from a real keyboard plugged in by USB (Web MIDI).
 // Chrome, Edge and Firefox on computers and Android can do this; Safari cannot.
 
-const REMEMBER = "notescale-midi-input";
+const REMEMBER = "notesplay-midi-input";
 
 export const midiInputPossible = () => typeof navigator !== "undefined" && "requestMIDIAccess" in navigator;
 

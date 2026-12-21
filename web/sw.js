@@ -4,7 +4,7 @@
 // you edit the code); when offline the last saved copy is used.
 // The release workflow replaces "dev" with the version number.
 const VERSION = "dev";
-const CACHE = `notescale-${VERSION}`;
+const CACHE = `notesplay-${VERSION}`;
 
 const FILES = [
   "./",
@@ -12,6 +12,7 @@ const FILES = [
   "manifest.webmanifest",
   "css/style.css",
   "js/main.js",
+  "js/old-names.js",
   "js/app.js",
   "js/sheet.js",
   "js/editing.js",
@@ -32,7 +33,6 @@ const FILES = [
   "js/midi.js",
   "js/share.js",
   "js/hints.js",
-  "js/quiz.js",
   "js/library.js",
   "js/midi-input.js",
   "js/omr-worker.js",

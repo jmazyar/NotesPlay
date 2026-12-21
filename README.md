@@ -1,17 +1,18 @@
-# <img src="web/icons/icon-192.png" width="36" height="36" alt="" align="top"> NoteScale Player
+# <img src="web/icons/icon-192.png" width="36" height="36" alt="" align="top"> NotesPlay
 
-NoteScale Player reads the notes in a photo or picture of sheet music and plays them, and writes what you play on the piano onto a music staff. It also shows and plays scales and modes in every key. It runs in the browser on phones, tablets and computers, can be installed like an app, and works offline. It is created by Javad Mazyar and built with plain JavaScript, [VexFlow](https://www.vexflow.com/) and [Tone.js](https://tonejs.github.io/).
+NotesPlay reads the notes in a photo or picture of sheet music and plays them, and writes what you play on the piano onto a music staff. It also shows and plays scales and modes in every key. It runs in the browser on phones, tablets and computers, can be installed like an app, and works offline. It is created by Javad Mazyar and built with plain JavaScript, [VexFlow](https://www.vexflow.com/) and [Tone.js](https://tonejs.github.io/).
 
-[![Latest release](https://img.shields.io/github/v/release/jmazyar/NoteScale-Player?label=latest%20release&logo=github&sort=semver)](https://github.com/jmazyar/NoteScale-Player/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/jmazyar/NotesPlay?label=latest%20release&logo=github&sort=semver)](https://github.com/jmazyar/NotesPlay/releases/latest)
 [![Built with JavaScript](https://img.shields.io/badge/built%20with-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Installable web app](https://img.shields.io/badge/installable-PWA-5A0FC8?logo=pwa&logoColor=white)](https://web.dev/explore/progressive-web-apps)
 [![Notation by VexFlow](https://img.shields.io/badge/notation-VexFlow-2563EB)](https://www.vexflow.com/)
 [![Sound by Tone.js](https://img.shields.io/badge/sound-Tone.js-F734D7)](https://tonejs.github.io/)
-[![MIT License](https://img.shields.io/github/license/jmazyar/NoteScale-Player?color=green)](LICENSE)
+[![MIT License](https://img.shields.io/github/license/jmazyar/NotesPlay?color=green)](LICENSE)
+[![Visitors](https://hits.sh/github.com/jmazyar/NotesPlay.svg?label=visitors&color=2563eb)](https://hits.sh/github.com/jmazyar/NotesPlay/)
 
 <p align="center">
-  <a href="https://jmazyar.github.io/NoteScale-Player/"><img alt="Open in your browser" src="https://img.shields.io/badge/Open%20in%20your%20browser-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
-  <a href="https://github.com/jmazyar/NoteScale-Player/releases/latest/download/NoteScale-Player-web.zip"><img alt="Download for offline use" src="https://img.shields.io/badge/Offline%20copy%20(ZIP)-1E3A8A?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="https://jmazyar.github.io/NotesPlay/"><img alt="Open in your browser" src="https://img.shields.io/badge/Open%20in%20your%20browser-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://github.com/jmazyar/NotesPlay/releases/latest/download/NotesPlay-web.zip"><img alt="Download for offline use" src="https://img.shields.io/badge/Offline%20copy%20(ZIP)-1E3A8A?style=for-the-badge&logo=github&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -38,7 +39,6 @@ NoteScale Player reads the notes in a photo or picture of sheet music and plays 
 - [The ⋯ More menu](#the--more-menu)
 - [Bars, metronome, loop and practice](#bars-metronome-loop-and-practice)
 - [Sharing and saving](#sharing-and-saving)
-- [Quiz: learn to read notes](#quiz-learn-to-read-notes)
 - [Colours and first steps](#colours-and-first-steps)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Songs](#songs)
@@ -50,13 +50,13 @@ NoteScale Player reads the notes in a photo or picture of sheet music and plays 
 
 ## Install
 
-Open [jmazyar.github.io/NoteScale-Player](https://jmazyar.github.io/NoteScale-Player/). Nothing else is needed. To keep it like an app, with its own icon and offline use:
+Open [jmazyar.github.io/NotesPlay](https://jmazyar.github.io/NotesPlay/). Nothing else is needed. To keep it like an app, with its own icon and offline use:
 
 - **Android (Chrome):** menu **⋮ → Install app** or **Add to Home screen**.
 - **iPhone and iPad (Safari):** **Share → Add to Home Screen**.
 - **Windows, macOS, Linux (Chrome or Edge):** the **Install app** button at the top of the page, or the install icon in the address bar.
 
-After the first visit the app also opens without internet. To use it without GitHub Pages, download the [offline copy](https://github.com/jmazyar/NoteScale-Player/releases/latest/download/NoteScale-Player-web.zip), unzip it and serve the folder with any static web server, such as `python3 -m http.server`. A browser does not run the app's modules from a page opened as a plain file.
+After the first visit the app also opens without internet. To use it without GitHub Pages, download the [offline copy](https://github.com/jmazyar/NotesPlay/releases/latest/download/NotesPlay-web.zip), unzip it and serve the folder with any static web server, such as `python3 -m http.server`. A browser does not run the app's modules from a page opened as a plain file.
 
 ## Keyboard: from playing to notes
 
@@ -140,10 +140,6 @@ A note longer than what is left of its bar is drawn as two notes joined by a tie
 - **💾 Save to My songs**: keeps the notes under a name in this browser. **My songs** appear at the top of the Songs tab; ✕ deletes one.
 - **Save as picture (PNG)**: the staff as an image.
 - **Print**: the staff alone on paper, or as a PDF with the browser's "Save as PDF".
-
-## Quiz: learn to read notes
-
-The **🧠 Quiz** tab shows one note on a staff: which is it? Play it on the piano (any octave counts) or tap its letter. Right answers in a row make a streak. Choose treble or bass clef, and notes on the staff only or also above and below it, on ledger lines.
 
 ## Colours and first steps
 
@@ -247,13 +243,14 @@ The whole app is in the [web](web/) folder. It is plain HTML, CSS and JavaScript
 | [web/index.html](web/index.html) | The page: buttons, tabs, staff and piano |
 | [web/css/style.css](web/css/style.css) | How it looks, for phones and larger screens |
 | [web/js/main.js](web/js/main.js) | Starts the app: sets up each part of the page below, in order |
+| [web/js/old-names.js](web/js/old-names.js) | Keeps what was saved under the app's old name, NoteScale Player |
 | [web/js/app.js](web/js/app.js) | What every part of the page shares: the state, toasts, small helpers |
 | [web/js/sheet.js](web/js/sheet.js) | The staff: drawing it, putting a song on it, undo and redo, keeping it in the browser, the staff options |
 | [web/js/editing.js](web/js/editing.js) | Selecting and changing notes: the edit bar, dragging, copy and paste, keyboard shortcuts |
 | [web/js/playback.js](web/js/playback.js) | Play and Stop, the speed, the count-in and the loop's bars |
 | [web/js/practice.js](web/js/practice.js) | 🎯 Practice: Wait for me, and Play along with its score |
 | [web/js/keyboard.js](web/js/keyboard.js) | Playing the piano writes notes and chords; note lengths and rests; USB keyboards |
-| [web/js/tabs.js](web/js/tabs.js) | The tab bar, and the Scales and Quiz tabs |
+| [web/js/tabs.js](web/js/tabs.js) | The tab bar, and the Scales tab |
 | [web/js/songs-tab.js](web/js/songs-tab.js) | The Songs tab: sample songs, My songs and best scores |
 | [web/js/image-tab.js](web/js/image-tab.js) | The Image tab: choosing, cropping and reading a picture |
 | [web/js/sharing.js](web/js/sharing.js) | Links that carry the notes (both ways), printing, MIDI and picture downloads |
@@ -287,6 +284,6 @@ The recognizer in [omr.js](web/js/omr.js) uses no machine learning, only a few i
 
 ## License
 
-NoteScale Player is free and open source under the [MIT License](LICENSE).
+NotesPlay is free and open source under the [MIT License](LICENSE).
 
 The piano sound is the [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (see [web/sounds/piano/LICENSE.txt](web/sounds/piano/LICENSE.txt)).

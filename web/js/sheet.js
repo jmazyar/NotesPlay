@@ -77,7 +77,7 @@ export function setSong(song, id = null) {
 }
 
 // The first time (with nothing on the staff yet), three big choices instead of an empty staff.
-const WELCOMED = "notescale-welcomed";
+const WELCOMED = "notesplay-welcomed";
 let welcomed = loadSetting(WELCOMED, "1") === "1"; // storage off: no welcome every time
 function setWelcomed() {
   welcomed = true;
@@ -131,7 +131,7 @@ function updateHistoryButtons() {
 // Saving waits for a quiet moment (not on every key while playing fast), and happens
 // at once when the page is closed or hidden.
 // ---------------------------------------------------------------------------
-const SAVED = "notescale-player";
+const SAVED = "notesplay-player";
 let saveTimer = null;
 function saveSoon() {
   clearTimeout(saveTimer);
@@ -248,7 +248,7 @@ export function setUpSheet() {
 
   $("#names").addEventListener("change", render);
   // Colour notes by pitch, on the staff and the piano: easier to find the key at first.
-  const COLOURS = "notescale-colours";
+  const COLOURS = "notesplay-colours";
   $("#colours").checked = loadSetting(COLOURS) === "1";
   $("#piano").classList.toggle("coloured", $("#colours").checked);
   $("#colours").addEventListener("change", (e) => {
