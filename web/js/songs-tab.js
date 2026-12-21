@@ -45,10 +45,25 @@ export function renderScores() {
   }
 }
 
+/** "My song 1", "My song 2", …: the first one no saved piece is called. */
+function freeName(saved) {
+  const taken = new Set(saved.map((s) => s.title.toLowerCase()));
+  let n = 1;
+  while (taken.has(`my song ${n}`)) n++;
+  return `My song ${n}`;
+}
+
+/** The Songs tab, scrolled to My songs. */
+function showMySongs() {
+  $('[data-tab="songs"]').click();
+  $("#my-songs").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 // My songs: pieces saved by name in this browser.
 function renderMySongs() {
   const songs = mySongs().filter((s) => validSong(s.song));
   $("#my-songs").hidden = songs.length === 0;
+  $("#open-my-songs").hidden = songs.length === 0;
   $("#my-song-list").replaceChildren(
     ...songs.map((saved) => {
       const card = document.createElement("div");
@@ -70,6 +85,7 @@ function renderMySongs() {
       card.querySelector(".song-delete").addEventListener("click", () => {
         if (!window.confirm(`Delete “${saved.title}” from My songs?`)) return;
         deleteMySong(saved.id);
+        if (state.songId === saved.id) state.songId = null; // the notes stay on the staff, but are no saved piece any more
         renderMySongs();
       });
       return card;
@@ -83,14 +99,22 @@ export function setUpSongsTab() {
   $("#save-song").addEventListener("click", () => {
     closeMoreMenu();
     if (noNotes()) return;
-    const current = mySongs().find((s) => s.id === state.songId);
-    const title = window.prompt("Name for this piece:", current?.title ?? `My song ${mySongs().length + 1}`)?.trim();
+    const saved = mySongs();
+    const current = saved.find((s) => s.id === state.songId);
+    const title = window.prompt("Name for this piece:", current?.title ?? freeName(saved))?.trim();
     if (!title) return;
+    // Saving under the name of another piece replaces it: only when that is what you want.
+    const other = saved.find((s) => s.title.toLowerCase() === title.toLowerCase() && s.id !== state.songId);
+    if (other && !window.confirm(`“${other.title}” is already in My songs. Replace it with these notes?`)) return;
     const id = saveMySong(title, state.song, $("#tempo").value);
     if (!id) return showToast("It could not be saved: the browser's storage is full or off.");
     state.songId = id;
     renderMySongs();
     showToast(`Saved as “${title}” in My songs (Songs tab).`);
+  });
+  $("#open-my-songs").addEventListener("click", () => {
+    closeMoreMenu();
+    showMySongs();
   });
   renderMySongs();
 }

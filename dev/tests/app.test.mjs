@@ -700,6 +700,90 @@ test("My songs: save a piece by name, load it again, delete it", async () => {
   await page.close();
 });
 
+test("My songs: a new piece gets a free name, and replacing another one is asked first", async () => {
+  await openApp();
+  const save = async (answers) => {
+    const asked = [];
+    const answer = (d) => {
+      asked.push(d.message());
+      const reply = answers.shift();
+      if (reply === false) d.dismiss();
+      else d.accept(reply ?? d.defaultValue());
+      if (answers.length) page.once("dialog", answer);
+    };
+    page.once("dialog", answer);
+    await more();
+    await page.click("#save-song");
+    return asked;
+  };
+  const titles = () => page.evaluate(() => [...document.querySelectorAll(".my-song strong")].map((s) => s.textContent));
+  await page.click('.key[data-midi="60"]');
+  await save([undefined]); // "My song 1"
+  await more();
+  await page.click("#clear");
+  await page.click('.key[data-midi="62"]');
+  await save([undefined]); // "My song 2"
+  await page.click('[data-tab="songs"]');
+  page.once("dialog", (d) => d.accept());
+  await page.click('.my-song:has-text("My song 1") .song-delete');
+  // A third piece: "My song 1" is free again; "My song 2" is not overwritten.
+  await more();
+  await page.click("#clear");
+  await page.click('.key[data-midi="64"]');
+  await save([undefined]);
+  assert.deepEqual((await titles()).sort(), ["My song 1", "My song 2"]);
+  // Saving under another piece's name asks; saying no keeps it.
+  await more();
+  await page.click("#clear");
+  await page.click('.key[data-midi="65"]');
+  const asked = await save(["My song 2", false]);
+  assert.match(asked[1], /already in My songs/);
+  await page.click('.my-song:has-text("My song 2") .song-open');
+  assert.equal(await events(), "D4");
+  // The More menu leads to My songs.
+  await page.click('[data-tab="keyboard"]');
+  await more();
+  await page.click("#open-my-songs");
+  assert.equal(await page.isVisible("#my-songs"), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the piano grows to have a key for every note of the song", async () => {
+  await openApp();
+  assert.equal(await page.locator(".key").count(), 37); // C3 … C6
+  await page.evaluate(() =>
+    nsp.setSong({ parts: [{ clef: "bass", events: [{ notes: [{ letter: "D", accidental: "", octave: 2 }], duration: "q" }] }] })
+  );
+  assert.equal(await page.locator('.key[data-midi="38"]').count(), 1); // D2
+  assert.equal(await page.locator(".key").count(), 49); // C2 … C6
+  // Practising that note: its key lights up, and playing it finishes.
+  await page.click("#practice");
+  await page.click("#practice-wait");
+  assert.equal(await page.locator('.key.hint[data-midi="38"]').count(), 1);
+  await page.click('.key[data-midi="38"]');
+  assert.match(await page.textContent("#practice-hint"), /Well done/);
+  await page.click("#undo"); // back to the empty staff: the usual piano again
+  assert.equal(await page.locator(".key").count(), 37);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("the tabs can be used with the arrow keys", async () => {
+  await openApp();
+  await page.focus('[data-tab="keyboard"]');
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.getAttribute('[data-tab="songs"]', "aria-selected"), "true");
+  assert.equal(await page.isVisible('[data-panel="songs"]'), true);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft"); // round to the last tab
+  assert.equal(await page.getAttribute('[data-tab="image"]', "aria-selected"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.tab), "image");
+  assert.equal(await page.getAttribute('[data-tab="image"]', "aria-controls"), "panel-image");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 test("shortcuts: 1–5 note length, . dotted, R rest, space play", async () => {
   await openApp();
   const lengths = () => page.evaluate(() => nsp.state.song.parts[0].events.map((e) => e.duration).join(" "));
@@ -842,6 +926,8 @@ test("an image can be chosen as a file", async () => {
   await page.click("#crop-read"); // the crop view: read the whole picture
   await page.waitForFunction(() => /Found/.test(document.querySelector("#image-status").textContent));
   assert.equal(await staffNotes(), 28);
+  // The input is emptied, so choosing the same picture again is noticed by the browser.
+  assert.equal(await page.inputValue("#file"), "");
   await page.close();
 });
 

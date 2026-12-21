@@ -17,14 +17,34 @@ const KEYMAP = {
  * Returns an object to light up keys and mark scale notes.
  */
 export function createPiano(element, { from = 48, to = 84, onPress, onRelease }) {
-  element.innerHTML = "";
   element.classList.add("piano");
-  let whiteKeys = 0;
-  for (let midi = from; midi <= to; midi++) if (!BLACK.has(midi % 12)) whiteKeys++;
-  element.style.setProperty("--white-keys", whiteKeys); // used by the CSS for black key size
   const keys = new Map();
+  // Which key each pointer (mouse, finger, pen) holds down: pointer id → midi, or null.
+  const pointers = new Map();
+  const down = new Map(); // midi → how many fingers/keys hold it
+  let range = null; // { from, to } of the keys there are now
+  let scale = null; // the scale marked on the keys (marked again when the keys are made again)
+  let hinted = null; // the keys shown as the next to play
 
-  for (let midi = from; midi <= to; midi++) {
+  /** Make the keys from `low` to `high` (MIDI numbers), in place of the ones there are. */
+  function build(low, high) {
+    range = { from: low, to: high };
+    element.innerHTML = "";
+    keys.clear();
+    let whiteKeys = 0;
+    for (let midi = low; midi <= high; midi++) if (!BLACK.has(midi % 12)) whiteKeys++;
+    element.style.setProperty("--white-keys", whiteKeys); // used by the CSS for key sizes
+    for (let midi = low; midi <= high; midi++) {
+      const key = makeKey(midi);
+      if (down.has(midi)) key.classList.add("active"); // still held down
+      element.appendChild(key);
+      keys.set(midi, key);
+    }
+    if (scale) markScale(...scale);
+    if (hinted) showHint(hinted, false);
+  }
+
+  function makeKey(midi) {
     const pc = midi % 12;
     const key = document.createElement("button");
     key.type = "button";
@@ -53,13 +73,25 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
         pointers.set(event.pointerId, null); // still down, but between keys
       }
     });
-    element.appendChild(key);
-    keys.set(midi, key);
+    return key;
   }
 
-  // Which key each pointer (mouse, finger, pen) holds down: pointer id → midi, or null.
-  const pointers = new Map();
-  const down = new Map(); // midi → how many fingers/keys hold it
+  function markScale(pitchClasses, rootPc) {
+    scale = [pitchClasses, rootPc];
+    for (const [midi, key] of keys) {
+      const pc = midi % 12;
+      key.classList.toggle("in-scale", pitchClasses.has(pc) && pc !== rootPc);
+      key.classList.toggle("root", pc === rootPc);
+    }
+  }
+
+  function showHint(midis, scroll = true) {
+    hinted = midis?.length ? midis : null;
+    for (const [midi, key] of keys) key.classList.toggle("hint", midis?.includes(midi) ?? false);
+    if (scroll && hinted) keys.get(hinted[0])?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+  }
+
+  build(from, to);
 
   function pointerDown(pointerId, midi) {
     const before = pointers.get(pointerId);
@@ -150,9 +182,15 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
       return baseOctave;
     },
     /** Show which key to play next (practice mode), or none with null. */
-    showHint(midis) {
-      for (const [midi, key] of keys) key.classList.toggle("hint", midis?.includes(midi) ?? false);
-      if (midis?.length) keys.get(midis[0])?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    showHint,
+    /**
+     * Have keys for every note from `low` to `high` (MIDI numbers): the piano grows by whole
+     * octaves past its usual `from`–`to` when a song goes lower or higher, and shrinks back.
+     */
+    fit(low, high) {
+      const wantFrom = Math.min(from, low == null ? from : low - (low % 12)); // down to a C
+      const wantTo = Math.max(to, high == null ? to : high + ((12 - (high % 12)) % 12)); // up to a C
+      if (wantFrom !== range.from || wantTo !== range.to) build(wantFrom, wantTo);
     },
     /** A short red flash: that was not the right key. */
     flashWrong(midi) {
@@ -162,13 +200,7 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
       setTimeout(() => key.classList.remove("wrong"), 400);
     },
     /** Mark the notes of a scale: rootPc in one colour, the others in another. */
-    markScale(pitchClasses, rootPc) {
-      for (const [midi, key] of keys) {
-        const pc = midi % 12;
-        key.classList.toggle("in-scale", pitchClasses.has(pc) && pc !== rootPc);
-        key.classList.toggle("root", pc === rootPc);
-      }
-    },
+    markScale,
     /** Scroll so that the given key is visible (useful on narrow phone screens). */
     scrollTo(midi) {
       keys.get(midi)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });

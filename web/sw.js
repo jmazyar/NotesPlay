@@ -56,8 +56,12 @@ const FILES = [
     "A4", "C5", "Ds5", "Fs5", "A5", "C6", "Ds6", "Fs6", "A6", "C7"].map((n) => `sounds/piano/${n}.mp3`),
 ];
 
+// On a very slow connection, the saved copy is used after this long instead of waiting on.
+const NETWORK_WAIT_MS = 3000;
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  // Straight from the server, not from the browser's own (possibly older) copies.
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))));
   self.skipWaiting();
 });
 
@@ -71,15 +75,26 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response.ok && new URL(event.request.url).origin === location.origin) {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      })
-      .catch(() => caches.match(event.request, { ignoreSearch: true }))
-  );
+  event.respondWith(networkFirst(event.request));
 });
+
+/** The newest file from the network; the saved copy when offline, or when the network is very slow. */
+async function networkFirst(request) {
+  const network = fetch(request).then((response) => {
+    if (response.ok && new URL(request.url).origin === location.origin) {
+      const copy = response.clone();
+      caches.open(CACHE).then((cache) => cache.put(request, copy));
+    }
+    return response;
+  });
+  network.catch(() => {}); // a failure after the saved copy was used is no error
+  const saved = () => caches.match(request, { ignoreSearch: true });
+  try {
+    const slow = new Promise((resolve) => setTimeout(resolve, NETWORK_WAIT_MS));
+    const first = await Promise.race([network, slow]); // undefined when the network is slow
+    if (first) return first;
+    return (await saved()) ?? (await network); // nothing saved: keep waiting for the network
+  } catch {
+    return (await saved()) ?? Response.error(); // offline
+  }
+}

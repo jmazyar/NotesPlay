@@ -24,10 +24,34 @@ export function updateScale() {
 }
 
 export function setUpTabs() {
-  for (const tab of document.querySelectorAll("[role=tab]")) {
-    tab.addEventListener("click", () => {
-      for (const t of document.querySelectorAll("[role=tab]")) t.setAttribute("aria-selected", t === tab);
-      for (const panel of document.querySelectorAll(".tab-panel")) panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const select = (tab) => {
+    for (const t of tabs) {
+      t.setAttribute("aria-selected", t === tab);
+      t.tabIndex = t === tab ? 0 : -1; // Tab moves to the chosen tab only; the arrows move between them
+    }
+    for (const panel of document.querySelectorAll(".tab-panel")) panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+  };
+  for (const tab of tabs) {
+    // Screen readers: which panel belongs to which tab.
+    const panel = $(`.tab-panel[data-panel="${tab.dataset.tab}"]`);
+    tab.id = `tab-${tab.dataset.tab}`;
+    panel.id = `panel-${tab.dataset.tab}`;
+    panel.setAttribute("role", "tabpanel");
+    panel.setAttribute("aria-labelledby", tab.id);
+    tab.setAttribute("aria-controls", panel.id);
+    tab.tabIndex = tab.getAttribute("aria-selected") === "true" ? 0 : -1;
+    tab.addEventListener("click", () => select(tab));
+    // ← → (and Home, End) move to the next tab, like the tabs of other apps.
+    tab.addEventListener("keydown", (event) => {
+      const i = tabs.indexOf(tab);
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next == null || event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      event.stopPropagation(); // not also "select the next note" on the staff
+      const to = tabs[(next + tabs.length) % tabs.length];
+      select(to);
+      to.focus();
     });
   }
 

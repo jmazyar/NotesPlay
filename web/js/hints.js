@@ -50,6 +50,7 @@ export const HINTS = {
   "#more-menu summary": "More options: metronome, loop, clef, key, moving the notes, sharing, printing.",
   "[data-transpose]": "Moves every note higher or lower; the tune stays the same. ½ step is the very next piano key (black keys count too); an octave is 12 keys, to the same note higher or lower.",
   "#save-song": "Keeps these notes under a name, in this browser. You find them again at the top of the Songs tab.",
+  "#open-my-songs": "Shows the pieces you saved (on the Songs tab): tap one to open it, or ✕ to delete it.",
   "#share-link": "Makes a link: whoever opens it sees these notes.",
   "#export-midi": "A MIDI file opens in most music programs (GarageBand, MuseScore…).",
   "#print": "Prints the staff, or saves it as a PDF.",

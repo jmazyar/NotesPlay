@@ -364,7 +364,7 @@ label.button.primary { color: var(--on-accent); }
   position: relative;
   display: flex;
   height: 180px;
-  min-width: 720px;
+  min-width: calc(var(--white-keys, 22) * 33px); /* 720px for the usual C3–C6; wider when a song needs more keys */
   user-select: none;
   touch-action: manipulation;
 }

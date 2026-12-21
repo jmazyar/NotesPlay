@@ -9,7 +9,7 @@
 // Sharps and flats are written on every note (F#4, Bb3), even when the key signature
 // has them. time is the time signature ("3/4"); pickup the beats before the first full
 // bar; key the key signature by its major key ("D": two sharps).
-import { parseNote, DURATIONS, KEYS } from "./music.js";
+import { parseNote, toMidi, DURATIONS, KEYS } from "./music.js";
 import { timeOf } from "./song.js";
 
 export const SONGS = [
@@ -428,6 +428,8 @@ export function parseEvents(text) {
     if (!Object.hasOwn(DURATIONS, duration)) throw new Error(`Unknown note length "${duration}" in "${word}"`);
     const notes = pitches === "R" ? [] : pitches.split("+").map((p) => {
       const note = parseNote(p);
+      // A shared link can hold any octave: only notes a MIDI file (and a big piano) can have.
+      if (toMidi(note) < 0 || toMidi(note) > 127) throw new Error(`Note "${p}" is too high or too low`);
       delete note.duration; // the length belongs to the event
       return note;
     });

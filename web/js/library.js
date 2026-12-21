@@ -34,8 +34,14 @@ export function saveMySong(title, song, tempo) {
   return write(SONGS_KEY, [{ id, title, saved: new Date().toISOString(), tempo, song }, ...songs.filter((s) => !same(s))]) && id;
 }
 
+/** Delete a saved piece, and its best score with it. */
 export function deleteMySong(id) {
   write(SONGS_KEY, mySongs().filter((s) => s.id !== id));
+  const scores = read(SCORES_KEY, {});
+  if (id in scores) {
+    delete scores[id];
+    write(SCORES_KEY, scores);
+  }
 }
 
 /** The best play-along score of a song (0–100), or null when it was never played along. */

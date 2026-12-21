@@ -161,7 +161,13 @@ async function chooseImage(file) {
 }
 
 export function setUpImageTab() {
-  for (const id of ["#camera", "#file"]) $(id).addEventListener("change", (e) => e.target.files[0] && chooseImage(e.target.files[0]));
+  for (const id of ["#camera", "#file"]) {
+    $(id).addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      e.target.value = ""; // so choosing the same picture again is noticed too
+      if (file) chooseImage(file);
+    });
+  }
   // Sample pictures: each button reads the picture it shows (or the one named by data-sample).
   for (const button of document.querySelectorAll("button.sample")) {
     button.addEventListener("click", () => readImage(button.dataset.sample ?? button.querySelector("img").getAttribute("src")));

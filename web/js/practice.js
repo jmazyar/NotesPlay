@@ -111,7 +111,7 @@ function playAlong() {
       along.early = along.early.filter((e) => now - e.time < ON_TIME_MS);
       for (const e of along.early) if (left.delete(e.midi)) along.hit++;
       along.early = [];
-      along.due.set(i, { at: now, left });
+      along.due.set(i, { at: now, left, midis: item.midis });
     },
     onDone: () => {
       state.playing = false;
@@ -125,6 +125,8 @@ function alongKey(midi) {
   for (const [step, due] of along.due) {
     if (now - due.at > ON_TIME_MS) along.due.delete(step); // too late for that one
     else if (due.left.delete(midi)) return void along.hit++;
+    // The same key again, just after it counted: a double tap, not the next note played early.
+    else if (due.midis.includes(midi) && now - due.at < ON_TIME_MS / 2) return;
   }
   along.early.push({ midi, time: now }); // perhaps the next note, a moment early
 }

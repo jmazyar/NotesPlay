@@ -9,7 +9,7 @@ import { $, state, activePart, showToast, noNotes, closeMoreMenu, loadSetting, s
 import { select, moveByDrag, addAt, renderEditBar } from "./editing.js";
 import { stopStaff, updateLoopRange } from "./playback.js";
 import { endPractice } from "./practice.js";
-import { forgetLastWrite } from "./keyboard.js";
+import { forgetLastWrite, piano } from "./keyboard.js";
 
 let staffView = null; // what drawStaff returned: lights up the notes that play
 
@@ -36,6 +36,9 @@ export function render() {
   for (const b of document.querySelectorAll("#write-hand button")) b.classList.toggle("selected", Number(b.dataset.hand) === Math.min(state.writeHand, state.song.parts.length - 1));
   $("#add-hand").textContent = twoHands ? "✕ Remove the left hand" : "🎹 Add a left hand (bass staff)";
   updateLoopRange();
+  // The piano grows when the song has notes past its keys, so every note can be played (and practised).
+  const midis = allNotes(state.song).map(toMidi);
+  piano?.fit(midis.length ? Math.min(...midis) : null, midis.length ? Math.max(...midis) : null);
 
   const guesses = detectScales(allNotes(state.song));
   $("#scale-guess").textContent = guesses.length
