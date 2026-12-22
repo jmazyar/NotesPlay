@@ -14,11 +14,11 @@ import "./old-names.js"; // first: saved data under the app's old name
 import { emptySong } from "./song.js";
 import { setUpHints } from "./hints.js";
 import { $, state, closeOnClickOutside } from "./app.js";
-import { setUpSheet, render, setSong, restoreSaved } from "./sheet.js";
+import { setUpSheet, render, setSong, restoreSaved, showSongOnPiano } from "./sheet.js";
 import { setUpEditing } from "./editing.js";
 import { setUpPlayback } from "./playback.js";
 import { setUpPractice } from "./practice.js";
-import { setUpKeyboard, piano } from "./keyboard.js";
+import { setUpKeyboard } from "./keyboard.js";
 import { setUpTabs, updateScale } from "./tabs.js";
 import { setUpSongsTab } from "./songs-tab.js";
 import { setUpImageTab } from "./image-tab.js";
@@ -48,7 +48,7 @@ try {
   render();
 }
 loadSharedNotes();
-piano.scrollTo(60);
+showSongOnPiano();
 // The music font may still be loading on the first draw; draw again once it is ready.
 document.fonts?.ready.then(render);
 let resizeTimer;

@@ -264,10 +264,12 @@ label.button.primary { color: var(--on-accent); }
 /* The staff, drawn on white "paper" */
 .staff {
   width: 100%;
-  min-height: 150px;
   margin-top: 14px;
   overflow: auto;
-  max-height: min(56vh, 520px); /* long songs scroll here, so the piano stays in sight */
+  /* Always this tall, so the piano below stays in place while notes are written;
+     long songs scroll here, and the staff follows the note just written. */
+  height: min(56vh, 520px);
+  min-height: 150px;
   overscroll-behavior: contain;
   scrollbar-gutter: stable; /* room for a scrollbar, so the width does not change */
   background: var(--paper);
@@ -341,6 +343,11 @@ label.button.primary { color: var(--on-accent); }
 .edit-bar .segmented button.selected { background: var(--card); color: var(--edit-text); }
 .edit-bar .toggle[aria-pressed="true"] { background: var(--card); color: var(--edit-text); box-shadow: inset 0 0 0 1.5px var(--edit-text); }
 
+/* Help under the staff, with a ✕ to hide it for good (⚙️ Reset settings brings it back) */
+.hint.closable { position: relative; padding-right: 36px; }
+.close-hint { position: absolute; top: -4px; right: 0; min-height: 0; padding: 4px 8px; background: transparent; color: var(--muted); font-size: 0.85rem; }
+.close-hint:hover { color: var(--text); }
+
 /* Messages under the staff: practice progress, and the 💡 line that explains an option */
 .practice-hint {
   margin: 10px 0 0;
@@ -385,8 +392,10 @@ label.button.primary { color: var(--on-accent); }
 @media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
 
 /* ---------- 6. Piano ---------- */
-.piano-card { padding: 12px; overflow-x: auto; }
-.piano-bar { position: sticky; left: 0; display: flex; justify-content: flex-end; margin: -4px 0 6px; }
+.piano-card { padding: 12px; }
+.piano-scroll { overflow-x: auto; } /* a wide piano scrolls sideways; its bar and settings stay put */
+.piano-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -4px 0 6px; }
+.piano-bar-end { display: inline-flex; gap: 6px; margin-left: auto; }
 .piano-bar button { min-height: 32px; padding: 4px 10px; }
 .piano {
   position: relative;
@@ -455,6 +464,7 @@ label.button.primary { color: var(--on-accent); }
   flex-direction: column;
   padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
 }
+.piano-card.full .piano-scroll { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .piano-card.full .piano { flex: 1; height: auto; min-height: 0; }
 .piano-card.full .key .label { font-size: 1rem; }
 .piano-card.full .piano-bar button { min-height: 40px; font-weight: 600; }
@@ -468,11 +478,9 @@ body:has(.piano-card.full) { overflow: hidden; }
 .swatch.root { background: var(--root); }
 .swatch.in-scale { background: var(--scale); }
 
-.settings summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
-.settings summary::before { content: "⚙️"; }
-.settings summary::-webkit-details-marker { display: none; }
-.settings[open] summary { margin-bottom: 4px; }
-.settings .toolbar { margin-top: 12px; }
+/* Settings: shown in the piano's frame by ⚙️ Settings */
+.settings { padding: 10px 12px; margin: 0 0 10px; background: var(--fill); border-radius: var(--radius-md); }
+.settings select, .settings input[type="number"], .settings button { background: var(--card); }
 .midi-status { color: var(--muted); font-size: 0.9rem; }
 #ios-hint { margin: 0; }
 
@@ -622,7 +630,12 @@ footer a:hover { text-decoration: underline; }
     background: var(--card);
     border-radius: 18px 18px 0 0;
   }
-  .bar-end { gap: 8px; }
+  /* One row of buttons: icons only, a little tighter */
+  .main-bar { gap: 6px 4px; padding: 10px; }
+  .main-bar button, .main-bar .button { padding: 6px 8px; }
+  .transport { gap: 4px; }
+  .transport #play { min-width: 0; padding: 6px 12px; }
+  .bar-end { gap: 4px; }
   .write-bar, .edit-bar { gap: 8px; }
   .write-label { display: none; }
   .segmented button { padding: 6px 8px; }
@@ -632,6 +645,12 @@ footer a:hover { text-decoration: underline; }
   .piano { height: 150px; }
   .song-grid { grid-template-columns: 1fr; }
   .samples .sample { flex: 1 1 calc(50% - 4px); min-width: 0; white-space: normal; text-align: left; }
+}
+
+/* Phones turned sideways: a shorter staff and piano, so both fit on the screen */
+@media (max-height: 500px) and (orientation: landscape) {
+  .staff { height: max(150px, 48vh); }
+  .piano { height: 120px; }
 }
 
 /* Touch screens: big enough to tap */
@@ -650,5 +669,5 @@ footer a:hover { text-decoration: underline; }
   body { background: #fff; }
   header, footer, .toolbar, .tabs, .piano-card, .welcome, .count, #tip, .hint, .practice-hint, .toast, .card:not(.staff-card) { display: none !important; }
   .card { box-shadow: none; border: 0; padding: 0; }
-  .staff { max-height: none !important; overflow: visible !important; border: 0; }
+  .staff { height: auto !important; max-height: none !important; overflow: visible !important; border: 0; }
 }

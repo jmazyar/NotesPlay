@@ -339,7 +339,7 @@ test("dotted notes can be written and changed", async () => {
 
 test("a held key keeps sounding until it is let go, like a real piano", async () => {
   await openApp();
-  await page.click(".settings summary");
+  await page.click("#settings-toggle");
   await page.selectOption("#sound", "synth");
   // Note when sounds start and stop.
   await page.evaluate(() => {
@@ -416,7 +416,7 @@ test("songs are drawn in bars, with their time signature", async () => {
 
 /** Count what the metronome and the instrument play (start a page with this before playing). */
 async function listenToSounds() {
-  await page.click(".settings summary");
+  await page.click("#settings-toggle");
   await page.selectOption("#sound", "synth");
   await page.evaluate(() => {
     window.heard = [];
@@ -605,7 +605,7 @@ test("chords: hold a key and press others; a MIDI keyboard plays along", async (
   await page.click("#undo");
   assert.equal(await events(), "C4+E4+G4"); // the chord is undone in one go
   // The MIDI keyboard
-  await page.click(".settings summary");
+  await page.click("#settings-toggle");
   await page.click("#midi-connect");
   await page.waitForFunction(() => document.querySelector("#midi-status").textContent.includes("connected"));
   await page.evaluate(() => midiKey(0x90, 72));
@@ -865,7 +865,7 @@ test("a link carries the notes, and they can be saved as MIDI or a picture", asy
 
 test("the sound can be switched to the synthesizer", async () => {
   await openApp();
-  await page.click(".settings summary");
+  await page.click("#settings-toggle");
   await page.selectOption("#sound", "synth");
   await page.click('.key[data-midi="60"]');
   await page.selectOption("#sound", "piano");
@@ -1111,6 +1111,32 @@ test("changing the speed while playing along keeps playing along", async () => {
   assert.match(await page.textContent("#practice-hint"), /with the music/);
   await page.click("#stop");
   assert.equal(await page.getAttribute("#practice", "aria-pressed"), "false");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test("sound and tuning are kept, the help can be hidden, and Reset settings brings it all back", async () => {
+  await openApp();
+  assert.equal(await page.isVisible("#settings"), false);
+  await page.click("#settings-toggle");
+  await page.selectOption("#sound", "synth");
+  await page.fill("#tuning", "432");
+  await page.locator("#tuning").blur(); // leaving the field takes the new tuning
+  await page.click("#edit-hint-close");
+  assert.equal(await page.isVisible("#edit-hint"), false);
+  await page.reload();
+  await page.waitForFunction(() => window.nsp);
+  assert.equal(await page.inputValue("#sound"), "synth");
+  assert.equal(await page.inputValue("#tuning"), "432");
+  assert.equal(await page.isVisible("#edit-hint"), false);
+  // Reset: everything as at first (after a question), and the page loads again.
+  await page.click("#settings-toggle");
+  page.once("dialog", (d) => d.accept());
+  await Promise.all([page.waitForEvent("load"), page.click("#reset-settings")]);
+  await page.waitForFunction(() => window.nsp);
+  assert.equal(await page.inputValue("#sound"), "piano");
+  assert.equal(await page.inputValue("#tuning"), "440");
+  assert.equal(await page.isVisible("#edit-hint"), true);
   assert.deepEqual(errors, []);
   await page.close();
 });

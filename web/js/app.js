@@ -77,3 +77,8 @@ export function saveSetting(name, value) {
     localStorage.setItem(name, value);
   } catch {}
 }
+export function removeSetting(name) {
+  try {
+    localStorage.removeItem(name);
+  } catch {}
+}

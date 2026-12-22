@@ -61,6 +61,8 @@ export const HINTS = {
   "#add-hand": "A second staff, in bass clef, for the left hand: both are played together.",
   '#write-hand [data-hand="0"]': "New notes go to the top staff: the right hand.",
   '#write-hand [data-hand="1"]': "New notes go to the bottom staff: the left hand.",
+  "#settings-toggle": "⚙️ Settings: the sound (piano or synthesizer), a MIDI keyboard, and the tuning.",
+  "#reset-settings": "Puts the sound, tuning, colours and the help texts back to how they were at first. Your notes and songs stay.",
   "#write": "When this is on, every key you play is written on the staff.",
   // Cropping a picture (Image tab)
   "#crop-left": "⟲ Turns the picture a quarter turn to the left, so the music is the right way up.",

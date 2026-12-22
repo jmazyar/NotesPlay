@@ -65,6 +65,12 @@ export const keepPlayingInView = () => keepInView($("#staff .playing"));
 /** A note just written: keep it in view, also when the music wrapped to a lower row. */
 export const keepNoteInView = (part, index) => keepInView($(`#staff .note-target[data-part="${part}"][data-index="${index}"]`));
 
+/** Scroll the piano to the middle of the song's notes (middle C when there are none). */
+export function showSongOnPiano() {
+  const midis = allNotes(state.song).map(toMidi);
+  piano?.scrollTo(midis.length ? Math.round((Math.min(...midis) + Math.max(...midis)) / 2) : 60);
+}
+
 /** Put a song on the staff. `id`: the sample or saved song it is, for its best score. */
 export function setSong(song, id = null) {
   remember();
@@ -77,6 +83,7 @@ export function setSong(song, id = null) {
   $("#loop-to").value = barStarts(song).length;
   $("#practice-hint").hidden = true;
   render();
+  showSongOnPiano();
 }
 
 // The first time (with nothing on the staff yet), three big choices instead of an empty staff.

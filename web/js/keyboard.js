@@ -80,7 +80,7 @@ async function useMidiKeyboard(quiet = false) {
   const showCount = (n) =>
     ($("#midi-status").textContent = n ? `✓ ${n === 1 ? "A keyboard is" : `${n} keyboards are`} connected` : "Plug in a keyboard by USB.");
   try {
-    showCount(await connectMidi({ onDown: (m) => ((midiKeyDown = true), piano.down(m)), onUp: (m) => piano.up(m), onChange: showCount }));
+    showCount(await connectMidi({ onDown: (m) => ((midiKeyDown = true), piano.down(m), piano.reveal(m)), onUp: (m) => piano.up(m), onChange: showCount }));
   } catch {
     if (!quiet) $("#midi-status").textContent = "The browser did not allow it.";
   }
@@ -105,6 +105,7 @@ export function setUpKeyboard() {
   setUpFullScreen($(".piano-card"), $("#piano-full"));
   $("#piano").addEventListener("octavechange", (e) => {
     $("#octave").textContent = `C${e.detail}`;
+    piano.scrollTo(12 * (e.detail + 1) + 7); // the keys A…K now play: show them (C to C, centred near G)
   });
 
   // New notes: their length, dotted or not, and rests.

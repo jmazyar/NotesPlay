@@ -152,16 +152,34 @@
         <button data-edit="delete">Delete</button>
         <button data-edit="done" class="primary">Done</button>
       </div>
-      <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to write a note there, or play the piano. For a chord, hold a key and press the others. Tap a note to change it, or to play from there.</p>
+      <p id="edit-hint" class="hint closable" hidden>Tap an empty spot on the staff to write a note there, or play the piano. For a chord, hold a key and press the others. Tap a note to change it, or to play from there.
+        <button id="edit-hint-close" class="close-hint" aria-label="Hide this help">✕</button></p>
       <p id="scale-guess" class="hint"></p>
     </section>
 
     <!-- The piano sits right under the staff, so you see both while you play -->
     <section class="card piano-card">
+      <!-- The piano's own options: writing what you play, and the settings (sound, MIDI, tuning) -->
       <div class="piano-bar">
-        <button id="piano-full" aria-label="Full screen piano">⤢<span class="wide"> Full screen</span></button>
+        <label class="check"><input id="write" type="checkbox" checked> ✏️ Write notes to the staff</label>
+        <div class="piano-bar-end">
+          <button id="settings-toggle" class="toggle" aria-expanded="false" aria-pressed="false" aria-controls="settings" aria-label="Settings">⚙️<span class="wide"> Settings</span></button>
+          <button id="piano-full" aria-label="Full screen piano">⤢<span class="wide"> Full screen</span></button>
+        </div>
       </div>
-      <div id="piano"></div>
+      <div id="settings" class="toolbar settings" hidden>
+        <label>Sound
+          <select id="sound">
+            <option value="piano">Piano</option>
+            <option value="synth">Synthesizer</option>
+          </select>
+        </label>
+        <button id="midi-connect" hidden>🎹 Use a MIDI keyboard</button>
+        <span id="midi-status" class="midi-status" role="status"></span>
+        <label>Reference A4 tuning <input id="tuning" type="number" min="400" max="480" step="1" value="440"> Hz</label>
+        <button id="reset-settings">↺ Reset settings</button>
+      </div>
+      <div class="piano-scroll"><div id="piano"></div></div>
     </section>
 
     <p id="ios-hint" class="hint card" hidden>🔈 No sound? On iPhone and iPad, turn off the silent switch on the side of the device.</p>
@@ -175,10 +193,7 @@
     </nav>
 
     <section class="card tab-panel" data-panel="keyboard">
-      <div class="toolbar">
-        <label class="check"><input id="write" type="checkbox" checked> Write notes to the staff</label>
-      </div>
-      <p class="hint">Press the keys of the piano: a note sounds as long as you hold its key, and you can
+      <p class="hint first">Press the keys of the piano: a note sounds as long as you hold its key, and you can
         slide across the keys. On a computer keyboard, use
         <kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd>…
         (white keys on the middle row, black keys above). <kbd>X</kbd> / <kbd>C</kbd> change octave:
@@ -245,22 +260,6 @@
     </section>
 
     <div id="toast" class="toast" role="status" hidden></div>
-
-
-    <details class="card settings">
-      <summary>Settings</summary>
-      <div class="toolbar">
-        <label>Sound
-          <select id="sound">
-            <option value="piano">Piano</option>
-            <option value="synth">Synthesizer</option>
-          </select>
-        </label>
-        <button id="midi-connect" hidden>🎹 Use a MIDI keyboard</button>
-        <span id="midi-status" class="midi-status" role="status"></span>
-        <label>Reference A4 tuning <input id="tuning" type="number" min="400" max="480" step="1" value="440"> Hz</label>
-      </div>
-    </details>
   </main>
 
   <footer>

@@ -88,7 +88,20 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
   function showHint(midis, scroll = true) {
     hinted = midis?.length ? midis : null;
     for (const [midi, key] of keys) key.classList.toggle("hint", midis?.includes(midi) ?? false);
-    if (scroll && hinted) keys.get(hinted[0])?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    if (scroll && hinted) reveal(hinted[0], false);
+  }
+
+  /**
+   * Scroll the piano sideways (only the piano, never the page) so that key `midi` is
+   * in sight: in the middle with `center`, else only when it is out of sight.
+   */
+  function reveal(midi, center = true) {
+    const key = keys.get(midi);
+    const box = element.parentElement;
+    if (!key || !box || box.scrollWidth <= box.clientWidth) return;
+    const left = key.offsetLeft, right = left + key.offsetWidth;
+    if (!center && left >= box.scrollLeft && right <= box.scrollLeft + box.clientWidth) return;
+    box.scrollTo({ left: (left + right) / 2 - box.clientWidth / 2, behavior: "smooth" });
   }
 
   build(from, to);
@@ -201,9 +214,13 @@ export function createPiano(element, { from = 48, to = 84, onPress, onRelease })
     },
     /** Mark the notes of a scale: rootPc in one colour, the others in another. */
     markScale,
-    /** Scroll so that the given key is visible (useful on narrow phone screens). */
+    /** Scroll sideways so that the given key is in the middle (useful on narrow phone screens). */
     scrollTo(midi) {
-      keys.get(midi)?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      reveal(midi, true);
+    },
+    /** Scroll sideways only when the given key is out of sight (a key played on a MIDI keyboard). */
+    reveal(midi) {
+      reveal(midi, false);
     },
   };
 }

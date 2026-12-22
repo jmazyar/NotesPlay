@@ -67,7 +67,9 @@ After the first visit the app also opens without internet. To use it without Git
 - On a computer keyboard, the middle row plays the white keys and the row above it the black keys, like a piano: <kbd>A</kbd> = C, <kbd>W</kbd> = C♯, <kbd>S</kbd> = D, <kbd>E</kbd> = D♯, <kbd>D</kbd> = E, <kbd>F</kbd> = F, and so on up to <kbd>K</kbd> = C one octave up. <kbd>X</kbd> and <kbd>C</kbd> move one octave up or down. Holding a letter holds the note, like a key. (On a German keyboard, <kbd>Z</kbd> works where <kbd>Y</kbd> is on an English one.)
 - **New notes**, right under the staff, sets whether the next notes are whole, half, quarter, eighth or sixteenth notes, whether you play them on the piano or tap them on the staff. **• Dotted** makes them dotted notes (see below). **Rest** adds a silence of that length.
 - Eighth and sixteenth notes within one beat are joined by beams, as in printed music.
-- Untick **Write notes to the staff** to just play.
+- Untick **✏️ Write notes to the staff** (above the piano) to just play.
+- The staff keeps the same height, so the piano below it stays in place: a long song scrolls inside the staff, and it scrolls along to each note you write. The help under the staff can be hidden with its **✕**.
+- On a narrow screen the piano scrolls sideways by itself: to the notes of a song you open, to the keys <kbd>X</kbd> / <kbd>C</kbd> move to, and to keys played on a MIDI keyboard.
 - **⤢ Full screen** (above the piano) fills the screen with big keys, easier to play on a phone turned sideways. What you play is still written on the staff; **✕ Close**, <kbd>Esc</kbd> or Back returns.
 - Black keys are named to fit the song's key, or else the scale chosen on the **Scales** tab: in F major the key between A and B is B♭, in C major it is A♯.
 - **▶ Play** plays the staff and colours each note as it sounds. To start in the middle, tap a note first: the button becomes **▶ Play from here** and starts at that note. **■ Stop** stops.
@@ -229,9 +231,14 @@ It works best with printed music that is sharp, straight and evenly lit, photogr
 
 ## Settings
 
+**⚙️ Settings**, above the piano next to **✏️ Write notes to the staff**, opens these:
+
 - **Sound:** a recorded grand piano (the default), or a simple synthesizer that needs no download.
 - **Reference A4 tuning:** the frequency of the A above middle C, 440 Hz by default. Every other note follows from it: f = A4 × 2^(n/12), where n is the number of half steps from A4.
 - **🎹 Use a MIDI keyboard:** play the app from a real keyboard plugged in by USB (Chrome, Edge, Firefox; not Safari). It is connected again by itself next time.
+- **↺ Reset settings:** puts the sound, tuning, note colours, the MIDI keyboard and the help texts (the welcome, and the help under the staff hidden with ✕) back to how they were at first. The notes on the staff, My songs and scores stay.
+
+The sound and tuning are kept in the browser for next time.
 
 No sound on an iPhone or iPad? Turn off the silent switch on the side of the device. Newer iOS versions play anyway, older ones follow the switch.
 
