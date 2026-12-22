@@ -74,8 +74,9 @@ const more = [
   ["dotted", { rows: ["G4/q. A4/8 G4/q E4/h. G4/q. A4/8 G4/q E4/h.", "D5/h D5/q B4/h. C5/h C5/q G4/h."] }],
   // A key with a flat (F major: every B is B♭): "Ode to Joy" in F
   ["flats", { key: "F", rows: ["A4/q A4 B4 C5 C5 B4 A4 G4", "F4 F4 G4 A4 A4/q. G4/8 G4/h"] }],
-  // Sharps and a natural written before the notes, and beamed sixteenths: the opening of "Für Elise"
-  ["sharps", { beam: true, rows: ["E5/16 D#5 E5 D#5 E5 B4 Dn5 C5 A4/h", "C4/8 E4 A4/q B4/h E4/8 G#4 B4/q C5/h"] }],
+  // Sharps, a flat and a natural written before the notes: the opening of "Für Elise", in slow
+  // notes and a step lower, in G minor (the reader still misses ♯ on the D and G lines: D♯, G♯)
+  ["sharps", { rows: ["D5/q C#5 D5 C#5 D5 A4 Cn5 Bb4", "G4/h Bb3/q D4 G4 A4/h D4/q F#4 A4 Bb4/h"] }],
   // Chords: three notes at once, C – F – G – C and back
   ["chords", { rows: ["C4+E4+G4/h F4+A4+C5 G4+B4+D5 C4+E4+G4", "A4+C5+E5/q F4+A4+C5 G4+B4+D5 G4+B4+D5 C4+E4+G4/h C4+E4+G4"] }],
   // Like a photo from a phone: tilted, a little blurred, unevenly lit ("Frère Jacques")

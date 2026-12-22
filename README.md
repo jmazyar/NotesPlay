@@ -218,7 +218,7 @@ All of them are in the public domain, and written with their real rhythms, sixte
    - **Bass clef**: *Twinkle, Twinkle, Little Star* in the bass clef;
    - **Dotted notes**: *Silent Night*, with dotted quarters and dotted halves;
    - **Key of F, flats**: *Ode to Joy* in F major, where every B is played B♭;
-   - **Sharps, sixteenths**: the opening of *Für Elise*, with sharps, a natural and beamed sixteenth notes;
+   - **Sharps and flats**: the opening of *Für Elise* in slow notes, a step lower (G minor), with sharps, flats and a natural sign;
    - **Chords**: three-note chords, C – F – G – C;
    - **Phone photo**: *Frère Jacques*, tilted, a little blurred and unevenly lit, like a real photo.
 2. Your own picture is shown first with a blue frame. Drag its corners or edges (with the mouse or a finger) to keep only the notes you want, leaving out titles, words or other staves; drag the middle to move it. **⟲** and **⟳** turn the picture a quarter turn, for a photo taken sideways. Then press **✓ Read these notes**, or **Read all** for the whole picture. The samples are read at once.

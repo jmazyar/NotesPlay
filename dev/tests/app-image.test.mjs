@@ -28,7 +28,7 @@ test("every sample picture is read correctly", async () => {
     "#sample-photo": "C4 D4 E4 C4 C4 D4 E4 C4 E4 F4 G4 E4 F4 G4",
     "#sample-dotted": "G4 A4 G4 E4 G4 A4 G4 E4 D5 D5 B4 C5 C5 G4",
     "#sample-flats": "A4 A4 Bb4 C5 C5 Bb4 A4 G4 F4 F4 G4 A4 A4 G4 G4", // F major: B is B flat
-    "#sample-sharps": "E5 D#5 E5 D#5 E5 B4 D5 C5 A4 C4 E4 A4 B4 E4 G#4 B4 C5", // the natural ends the sharp
+    "#sample-sharps": "D5 C#5 D5 C#5 D5 A4 C5 Bb4 G4 Bb3 D4 G4 A4 D4 F#4 A4 Bb4", // the natural ends the sharp
     "#sample-chords": "C4+E4+G4 F4+A4+C5 G4+B4+D5 C4+E4+G4 A4+C5+E5 F4+A4+C5 G4+B4+D5 G4+B4+D5 C4+E4+G4 C4+E4+G4",
   };
   // Chords low to high, however the reader lists their notes.

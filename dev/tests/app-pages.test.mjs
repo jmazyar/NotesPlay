@@ -163,9 +163,18 @@ test("the app works offline after the first visit", async () => {
   const context = await browser.newContext();
   const p = await context.newPage();
   await p.goto(URL);
-  await p.evaluate(() => navigator.serviceWorker.ready);
+  // The service worker is ready once it has saved every file in its list. A file that is
+  // missing from web/ makes that fail, and "ready" would wait for ever: give up after a while.
+  const ready = () =>
+    p.evaluate(() =>
+      Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("The service worker did not install: is a file in sw.js missing from web/?")), 15000)),
+      ])
+    );
+  await ready();
   await p.reload(); // let the service worker see every file once
-  await p.evaluate(() => navigator.serviceWorker.ready);
+  await ready();
   await context.setOffline(true);
   await p.reload();
   assert.equal(await p.title(), "Play Notes");
