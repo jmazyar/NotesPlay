@@ -136,7 +136,7 @@ jobs:
         run: |
           (cd web && zip -q -r ../NotesPlay-web.zip .)
           gh release create "$TAG" NotesPlay-web.zip --target "$HEAD" \
-            --title "NotesPlay $TAG" --notes-file .github/release-description.md --generate-notes --latest
+            --title "NotesPlay $TAG" --notes-file .github/release-description.md --latest
       - name: Upload the GitHub Pages site
         uses: actions/upload-pages-artifact@v5
         with:
