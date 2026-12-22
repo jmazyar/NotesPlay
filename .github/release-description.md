@@ -1,6 +1,6 @@
-NotesPlay reads notes from a photo or picture of sheet music and plays them, and writes what you play on the piano onto a music staff. It also shows and plays scales and modes in every key. It runs in any browser, can be installed as an app, and works offline.
+Play Notes reads notes from a photo or picture of sheet music and plays them, and writes what you play on the piano onto a music staff. It also shows and plays scales and modes in every key. It runs in any browser, can be installed as an app, and works offline.
 
 ### Use it
 
-- **Open in your browser:** https://jmazyar.github.io/NotesPlay/ (on a phone, choose *Add to Home Screen* or *Install app* to use it like an app).
-- **Offline copy:** download `NotesPlay-web.zip`, unzip it, and serve the folder with any static web server (for example `python3 -m http.server`).
+- **Open in your browser:** https://jmazyar.github.io/Play-Notes/ (on a phone, choose *Add to Home Screen* or *Install app* to use it like an app).
+- **Offline copy:** download `Play-Notes-web.zip`, unzip it, and serve the folder with any static web server (for example `python3 -m http.server`).

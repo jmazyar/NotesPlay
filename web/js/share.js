@@ -1,7 +1,7 @@
 // share.js — links that carry the notes, and files to download.
 //
 // A link keeps the whole song in the part after "#" (it is never sent to a server):
-//   …/NotesPlay/#notes=eyJ0ZW1wbyI6MTAwLC…
+//   …/Play-Notes/#notes=eyJ0ZW1wbyI6MTAwLC…
 // That is the song written as text (like songs.js), packed in base64.
 import { songToText, songFromText } from "./songs.js";
 

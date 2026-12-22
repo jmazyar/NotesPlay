@@ -10,7 +10,7 @@ async function shareLink() {
   const url = linkFor(state.song, bpm());
   try {
     if (navigator.share && navigator.maxTouchPoints > 0) {
-      await navigator.share({ title: "NotesPlay", url }); // the phone's own share sheet
+      await navigator.share({ title: "Play Notes", url }); // the phone's own share sheet
     } else {
       await navigator.clipboard.writeText(url);
       showToast("Link copied. Anyone who opens it sees these notes.");

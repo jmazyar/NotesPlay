@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<!-- The app's old address, jmazyar.github.io/NotesPlay/: sends visitors (and shared
+     links, with the notes after "#") on to the new one, jmazyar.github.io/Play-Notes/.
+     Publish this file as index.html of a GitHub Pages repository named "NotesPlay". -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Play Notes has moved</title>
+  <script>
+    // The old offline copy must not keep showing the old app: let go of it (a second at
+    // most), then go on to the new address, with the notes of a shared link.
+    const forget = navigator.serviceWorker
+      ?.getRegistrations()
+      .then((all) => Promise.all(all.filter((r) => r.scope.includes("/NotesPlay/")).map((r) => r.unregister())));
+    Promise.race([forget, new Promise((resolve) => setTimeout(resolve, 1000))])
+      .catch(() => {})
+      .finally(() => location.replace("https://jmazyar.github.io/Play-Notes/" + location.search + location.hash));
+  </script>
+</head>
+<body>
+  <p>NotesPlay is now <a href="https://jmazyar.github.io/Play-Notes/">Play Notes</a>.</p>
+</body>
+</html>

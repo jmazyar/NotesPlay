@@ -23,7 +23,7 @@ async function openApp() {
   page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem("notesplay-welcomed", "1")); // no welcome screen
+  await page.addInitScript(() => localStorage.setItem("playnotes-welcomed", "1")); // no welcome screen
   await page.goto(URL);
   await page.waitForFunction(() => window.nsp);
   return page;
@@ -109,7 +109,7 @@ test("notes can be coloured by pitch", async () => {
 
 test("the app opens without errors", async () => {
   await openApp();
-  assert.equal(await page.title(), "NotesPlay");
+  assert.equal(await page.title(), "Play Notes");
   assert.equal(await page.locator("#staff svg").count(), 1);
   assert.equal(await page.locator(".key").count(), 37); // C3 … C6
   assert.deepEqual(errors, []);
@@ -125,8 +125,7 @@ test("playing the piano writes notes on the staff", async () => {
   assert.equal(await staffNotes(), 6);
   await page.click("#undo");
   assert.equal(await staffNotes(), 5);
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   assert.equal(await staffNotes(), 0);
   assert.deepEqual(errors, []);
   await page.close();
@@ -139,8 +138,7 @@ test("every change can be undone and redone, and the staff is kept for next time
   await page.click('#edit-bar [data-edit="up"]'); // D4 → E4
   await page.click('#edit-bar [data-edit="done"]');
   assert.equal(await events(), "C4 E4 E4");
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   assert.equal(await events(), "");
   await page.click("#undo"); // the notes come back
   assert.equal(await events(), "C4 E4 E4");
@@ -163,7 +161,7 @@ test("every change can be undone and redone, and the staff is kept for next time
 test("a damaged saved staff does not break the app", async () => {
   await openApp();
   await page.evaluate(() =>
-    localStorage.setItem("notesplay-player", JSON.stringify({ song: { parts: [{ clef: "treble", events: [{ notes: [{ letter: "X" }], duration: "q" }] }] } }))
+    localStorage.setItem("playnotes-player", JSON.stringify({ song: { parts: [{ clef: "treble", events: [{ notes: [{ letter: "X" }], duration: "q" }] }] } }))
   );
   await page.reload();
   await page.waitForFunction(() => window.nsp);
@@ -542,8 +540,7 @@ test("key signatures and ties: sharps are written once, long notes are tied over
   // Two naturals (U+E261 is the natural sign in the music font).
   assert.equal(await page.evaluate(() => document.querySelector("#staff svg").textContent.split("\uE261").length - 1), 2);
   // Tapping the F line in G major writes an F sharp; so does the piano's black key.
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   await page.evaluate(() => nsp.setSong({ key: "G", parts: [{ clef: "treble", events: [] }] }));
   await page.click('.key[data-midi="66"]');
   assert.equal(await events(), "F#4");
@@ -628,16 +625,28 @@ test("chords: hold a key and press others; a MIDI keyboard plays along", async (
   await page.close();
 });
 
-test("hints explain what an option means", async () => {
+test("hints explain what an option means, in a bubble next to it", async () => {
   await openApp();
+  // The bubble shows (hovering: after a moment) with this text, next to `selector`.
+  const bubbleAt = async (selector, text) => {
+    await page.waitForFunction((re) => new RegExp(re).test(document.querySelector("#tip:not([hidden])")?.textContent ?? ""), text.source);
+    const [tip, at] = [await page.locator("#tip").boundingBox(), await page.locator(selector).boundingBox()];
+    const near = tip.y + tip.height <= at.y + 1 || tip.y >= at.y + at.height - 1; // above or below it…
+    assert.ok(near && Math.abs(tip.y - at.y) < 200, `the bubble is next to ${selector}`); // …and close
+    assert.ok(tip.x >= 0 && tip.x + tip.width <= 1200, "the bubble stays in the window");
+  };
   assert.equal(await page.isHidden("#tip"), true);
   await page.click('#duration [data-value="q"]');
-  assert.match(await page.textContent("#tip"), /Quarter note: 1 beat/);
+  await bubbleAt('#duration [data-value="q"]', /Quarter note: 1 beat/);
   await page.hover("#dot");
-  assert.match(await page.textContent("#tip"), /one and a half times/);
+  await bubbleAt("#dot", /one and a half times/);
+  await page.hover("#loop");
+  await bubbleAt("#loop", /Repeat/);
   await more();
   await page.hover("#metronome");
-  assert.match(await page.textContent("#tip"), /click on every beat/);
+  await bubbleAt("#metronome", /click on every beat/);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isHidden("#tip"), true);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -704,8 +713,7 @@ test("My songs: save a piece by name, load it again, delete it", async () => {
   page.once("dialog", (d) => d.accept("Little tune"));
   await more();
   await page.click("#save-song");
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   assert.equal(await events(), "");
   await page.click('[data-tab="songs"]');
   assert.equal(await page.isVisible("#my-songs"), true);
@@ -740,22 +748,19 @@ test("My songs: a new piece gets a free name, and replacing another one is asked
   const titles = () => page.evaluate(() => [...document.querySelectorAll(".my-song strong")].map((s) => s.textContent));
   await page.click('.key[data-midi="60"]');
   await save([undefined]); // "My song 1"
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   await page.click('.key[data-midi="62"]');
   await save([undefined]); // "My song 2"
   await page.click('[data-tab="songs"]');
   page.once("dialog", (d) => d.accept());
   await page.click('.my-song:has-text("My song 1") .song-delete');
   // A third piece: "My song 1" is free again; "My song 2" is not overwritten.
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   await page.click('.key[data-midi="64"]');
   await save([undefined]);
   assert.deepEqual((await titles()).sort(), ["My song 1", "My song 2"]);
   // Saving under another piece's name asks; saying no keeps it.
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   await page.click('.key[data-midi="65"]');
   const asked = await save(["My song 2", false]);
   assert.match(asked[1], /already in My songs/);
@@ -961,7 +966,7 @@ test("the app works offline after the first visit", async () => {
   await p.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await p.reload();
-  assert.equal(await p.title(), "NotesPlay");
+  assert.equal(await p.title(), "Play Notes");
   await p.waitForFunction(() => window.nsp);
   await context.close();
 });
@@ -1079,14 +1084,12 @@ test("editing fixes: replacing a selected range, undo keeps the song's score, ch
   assert.equal(await events(), "G4 E4 E4 F4");
   // Undo brings back which song it was, so its best score goes to the right one.
   await page.evaluate(() => nsp.setSong({ parts: [{ clef: "treble", events: [{ notes: [{ letter: "C", accidental: "", octave: 4 }], duration: "q" }] }] }, "twinkle"));
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   assert.equal(await page.evaluate(() => nsp.state.songId), null);
   await page.click("#undo");
   assert.equal(await page.evaluate(() => nsp.state.songId), "twinkle");
   // A key held over an undo: the next key is a new note, not lost in the undone chord.
-  await more();
-  await page.click("#clear");
+  await page.click("#clear"); // 🗑️ on the top bar
   await page.keyboard.down("a"); // C4, held
   await page.click("#undo");
   await page.keyboard.press("d"); // E4

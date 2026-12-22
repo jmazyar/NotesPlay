@@ -1,18 +1,18 @@
-# <img src="web/icons/icon-192.png" width="36" height="36" alt="" align="top"> NotesPlay
+# <img src="web/icons/icon-192.png" width="36" height="36" alt="" align="top"> Play Notes
 
-NotesPlay reads the notes in a photo or picture of sheet music and plays them, and writes what you play on the piano onto a music staff. It also shows and plays scales and modes in every key. It runs in the browser on phones, tablets and computers, can be installed like an app, and works offline. It is created by Javad Mazyar and built with plain JavaScript, [VexFlow](https://www.vexflow.com/) and [Tone.js](https://tonejs.github.io/).
+Play Notes reads the notes in a photo or picture of sheet music and plays them, and writes what you play on the piano onto a music staff. It also shows and plays scales and modes in every key. It runs in the browser on phones, tablets and computers, can be installed like an app, and works offline. It is created by Javad Mazyar and built with plain JavaScript, [VexFlow](https://www.vexflow.com/) and [Tone.js](https://tonejs.github.io/).
 
-[![Latest release](https://img.shields.io/github/v/release/jmazyar/NotesPlay?label=latest%20release&logo=github&sort=semver)](https://github.com/jmazyar/NotesPlay/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/jmazyar/Play-Notes?label=latest%20release&logo=github&sort=semver)](https://github.com/jmazyar/Play-Notes/releases/latest)
 [![Built with JavaScript](https://img.shields.io/badge/built%20with-JavaScript-F7DF1E?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Installable web app](https://img.shields.io/badge/installable-PWA-5A0FC8?logo=pwa&logoColor=white)](https://web.dev/explore/progressive-web-apps)
 [![Notation by VexFlow](https://img.shields.io/badge/notation-VexFlow-2563EB)](https://www.vexflow.com/)
 [![Sound by Tone.js](https://img.shields.io/badge/sound-Tone.js-F734D7)](https://tonejs.github.io/)
-[![MIT License](https://img.shields.io/github/license/jmazyar/NotesPlay?color=green)](LICENSE)
-[![Visitors](https://hits.sh/github.com/jmazyar/NotesPlay.svg?label=visitors&color=2563eb)](https://hits.sh/github.com/jmazyar/NotesPlay/)
+[![MIT License](https://img.shields.io/github/license/jmazyar/Play-Notes?color=green)](LICENSE)
+[![Visitors](https://hits.sh/github.com/jmazyar/Play-Notes.svg?label=visitors&color=2563eb)](https://hits.sh/github.com/jmazyar/Play-Notes/)
 
 <p align="center">
-  <a href="https://jmazyar.github.io/NotesPlay/"><img alt="Open in your browser" src="https://img.shields.io/badge/Open%20in%20your%20browser-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
-  <a href="https://github.com/jmazyar/NotesPlay/releases/latest/download/NotesPlay-web.zip"><img alt="Download for offline use" src="https://img.shields.io/badge/Offline%20copy%20(ZIP)-1E3A8A?style=for-the-badge&logo=github&logoColor=white"></a>
+  <a href="https://jmazyar.github.io/Play-Notes/"><img alt="Open in your browser" src="https://img.shields.io/badge/Open%20in%20your%20browser-2563EB?style=for-the-badge&logo=googlechrome&logoColor=white"></a>
+  <a href="https://github.com/jmazyar/Play-Notes/releases/latest/download/Play-Notes-web.zip"><img alt="Download for offline use" src="https://img.shields.io/badge/Offline%20copy%20(ZIP)-1E3A8A?style=for-the-badge&logo=github&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -37,7 +37,7 @@ NotesPlay reads the notes in a photo or picture of sheet music and plays them, a
 - [Changing notes](#changing-notes)
 - [Two hands](#two-hands)
 - [The ⋯ More menu](#the--more-menu)
-- [Bars, metronome, loop and practice](#bars-metronome-loop-and-practice)
+- [Bars, metronome, repeat and practice](#bars-metronome-repeat-and-practice)
 - [Sharing and saving](#sharing-and-saving)
 - [Colours and first steps](#colours-and-first-steps)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -50,13 +50,13 @@ NotesPlay reads the notes in a photo or picture of sheet music and plays them, a
 
 ## Install
 
-Open [jmazyar.github.io/NotesPlay](https://jmazyar.github.io/NotesPlay/). Nothing else is needed. To keep it like an app, with its own icon and offline use:
+Open [jmazyar.github.io/Play-Notes](https://jmazyar.github.io/Play-Notes/). Nothing else is needed. To keep it like an app, with its own icon and offline use:
 
 - **Android (Chrome):** menu **⋮ → Install app** or **Add to Home screen**.
 - **iPhone and iPad (Safari):** **Share → Add to Home Screen**.
 - **Windows, macOS, Linux (Chrome or Edge):** the **Install app** button at the top of the page, or the install icon in the address bar.
 
-After the first visit the app also opens without internet. To use it without GitHub Pages, download the [offline copy](https://github.com/jmazyar/NotesPlay/releases/latest/download/NotesPlay-web.zip), unzip it and serve the folder with any static web server, such as `python3 -m http.server`. A browser does not run the app's modules from a page opened as a plain file.
+After the first visit the app also opens without internet. To use it without GitHub Pages, download the [offline copy](https://github.com/jmazyar/Play-Notes/releases/latest/download/Play-Notes-web.zip), unzip it and serve the folder with any static web server, such as `python3 -m http.server`. A browser does not run the app's modules from a page opened as a plain file.
 
 ## Keyboard: from playing to notes
 
@@ -70,10 +70,11 @@ After the first visit the app also opens without internet. To use it without Git
 - Untick **Write notes to the staff** to just play.
 - **⤢ Full screen** (above the piano) fills the screen with big keys, easier to play on a phone turned sideways. What you play is still written on the staff; **✕ Close**, <kbd>Esc</kbd> or Back returns.
 - Black keys are named to fit the song's key, or else the scale chosen on the **Scales** tab: in F major the key between A and B is B♭, in C major it is A♯.
-- **▶ Play** plays the staff and colours each note as it sounds. With a note selected it becomes **▶ Play from here** and starts at that note. **■ Stop** stops.
-- **🐢 Slow · Medium · Normal** plays at half, three quarters or all of the song's speed: learn a piece slowly, then speed up.
-- Not sure what a button means? Point at it, or tap it: a 💡 line under the staff explains it in a sentence ("Quarter note: 1 beat — the steady beat you tap your foot to").
-- **↶ Undo** and **↷ Redo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>) take back any change: a note, an edit, Clear, a song or a picture loaded onto the staff.
+- **▶ Play** plays the staff and colours each note as it sounds. To start in the middle, tap a note first: the button becomes **▶ Play from here** and starts at that note. **■ Stop** stops.
+- **🔁 Repeat** plays the music again and again until **■ Stop** (see below).
+- **Speed** (in **⋯ More**) plays at ½×, ¾×, 1×, 1¼× or 1½× the song's own speed: learn a piece slowly, then speed up. While it is not 1×, the Play button shows it (**▶ Play · ½×**).
+- Not sure what a button means? Point at it, or tap it: a 💡 bubble next to it explains it in a sentence ("Quarter note: 1 beat — the steady beat you tap your foot to"). On a phone it fades by itself after a few seconds.
+- **🗑️ Clear** empties the staff. **↶ Undo** and **↷ Redo** (<kbd>Ctrl</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd>) take back any change: a note, an edit, Clear, a song or a picture loaded onto the staff.
 - The staff and tempo are kept in the browser, so your notes are still there when you come back.
 - Under the staff, **These notes fit** names the scales that contain every note on the staff, most likely first.
 - A long piece scrolls inside the staff, and follows the note that is playing.
@@ -114,22 +115,22 @@ On a computer keyboard: <kbd>↑</kbd> <kbd>↓</kbd> move the note, <kbd>←</k
 
 Everything a beginner does not need at first is in **⋯ More**:
 
-- **Playing:** the song's speed in beats (quarter notes) a minute, **Metronome**, **Count in** and **Loop** (below).
+- **Playing:** the **Speed**, the **Song tempo** in beats (quarter notes) a minute, **Metronome**, **Count in**, and which bars **🔁 Repeat** plays (below).
 - **Staff:** **Note names**, **Clef** (treble or bass), **Time** and **Key**. The key's sharps or flats are written once at the start of each line instead of before every note; a note that leaves the key gets its ♯, ♭ or ♮, which lasts to the end of the bar. Tapping the staff and playing the piano write notes in the key (an F in G major is an F♯).
 - **Move all notes** up or down half a step or an octave (transposing): the tune stays the same, higher or lower, and the key moves along.
-- **Share & save** and **Print** (see below), and **Clear the staff**.
+- **Share & save** and **Print** (see below).
 
 A note longer than what is left of its bar is drawn as two notes joined by a tie, as in printed music.
 
-## Bars, metronome, loop and practice
+## Bars, metronome, repeat and practice
 
 - **Time** sets the time signature: 2/4, 3/4, 4/4 or 6/8. The notes are grouped into bars with a bar line after each, and the number of the bar starts each line of music. 3/4 means three quarter notes in every bar, 6/8 six eighth notes, counted as two beats.
 - Songs that begin before the first full bar (a *pickup*, like the "Hap-py" before "**birth**-day") are drawn and counted that way.
 - **Metronome** clicks on every beat while playing, louder on the first beat of each bar. **Count in** clicks one bar before the music starts, and shows the count, 1 2 3 4, big over the staff, so you can come in on time.
-- **Loop** plays again and again until **■ Stop**. Choose the bars to repeat, such as "bars 3 to 4" for a hard spot, and lower the tempo to practise it slowly.
-- **🎯 Practice** offers two ways to practise, for the **right hand**, the **left hand** or **both** when there are two staves (within the loop's bars when Loop is on):
+- **🔁 Repeat** plays again and again until **■ Stop**. In **⋯ More**, choose the bars to repeat, such as "bars 3 to 4" for a hard spot, and lower the speed to practise it slowly. With a note selected, it repeats from that note. Switching Repeat off while it plays lets the music play to the end.
+- **🎯 Practice** offers two ways to practise, for the **right hand**, the **left hand** or **both** when there are two staves (within the repeated bars when Repeat is on):
   - **⏳ Wait for me** lights up the next note on the staff and its key on the piano, and goes on only when you play that key. A wrong key flashes red. No hurry.
-  - **🎵 Play along** plays the music without your part, after a bar of count-in; you play your part in time. Notes played less than a quarter second early or late count. At the end you get a score and up to three stars ⭐⭐⭐; the best score of each song shows on its card in the Songs tab. Try 🐢 Slow first.
+  - **🎵 Play along** plays the music without your part, after a bar of count-in; you play your part in time. Notes played less than a quarter second early or late count. At the end you get a score and up to three stars ⭐⭐⭐; the best score of each song shows on its card in the Songs tab. Try ½× speed first.
 
 ## Sharing and saving
 
@@ -243,11 +244,11 @@ The whole app is in the [web](web/) folder. It is plain HTML, CSS and JavaScript
 | [web/index.html](web/index.html) | The page: buttons, tabs, staff and piano |
 | [web/css/style.css](web/css/style.css) | How it looks, for phones and larger screens |
 | [web/js/main.js](web/js/main.js) | Starts the app: sets up each part of the page below, in order |
-| [web/js/old-names.js](web/js/old-names.js) | Keeps what was saved under the app's old name, NoteScale Player |
+| [web/js/old-names.js](web/js/old-names.js) | Keeps what was saved under the app's old names, NoteScale Player and NotesPlay |
 | [web/js/app.js](web/js/app.js) | What every part of the page shares: the state, toasts, small helpers |
 | [web/js/sheet.js](web/js/sheet.js) | The staff: drawing it, putting a song on it, undo and redo, keeping it in the browser, the staff options |
 | [web/js/editing.js](web/js/editing.js) | Selecting and changing notes: the edit bar, dragging, copy and paste, keyboard shortcuts |
-| [web/js/playback.js](web/js/playback.js) | Play and Stop, the speed, the count-in and the loop's bars |
+| [web/js/playback.js](web/js/playback.js) | Play and Stop, 🔁 Repeat and its bars, the speed and the count-in |
 | [web/js/practice.js](web/js/practice.js) | 🎯 Practice: Wait for me, and Play along with its score |
 | [web/js/keyboard.js](web/js/keyboard.js) | Playing the piano writes notes and chords; note lengths and rests; USB keyboards |
 | [web/js/tabs.js](web/js/tabs.js) | The tab bar, and the Scales tab |
@@ -260,7 +261,7 @@ The whole app is in the [web](web/) folder. It is plain HTML, CSS and JavaScript
 | [web/js/midi.js](web/js/midi.js) | Saves the notes as a MIDI file |
 | [web/js/share.js](web/js/share.js) | Links that carry the notes, and downloads |
 | [web/js/songs.js](web/js/songs.js) | The sample songs of the Songs tab |
-| [web/js/hints.js](web/js/hints.js) | The 💡 hints: what each button and option means |
+| [web/js/hints.js](web/js/hints.js) | The 💡 hint bubbles: what each button and option means |
 | [web/js/midi-input.js](web/js/midi-input.js) | Playing from a USB keyboard (Web MIDI) |
 | [web/js/audio.js](web/js/audio.js) | Sound, with Tone.js and recorded piano notes; the metronome and loops |
 | [web/js/staff.js](web/js/staff.js) | Draws notes on the staff, with VexFlow |
@@ -284,6 +285,6 @@ The recognizer in [omr.js](web/js/omr.js) uses no machine learning, only a few i
 
 ## License
 
-NotesPlay is free and open source under the [MIT License](LICENSE).
+Play Notes is free and open source under the [MIT License](LICENSE).
 
 The piano sound is the [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) (see [web/sounds/piano/LICENSE.txt](web/sounds/piano/LICENSE.txt)).

@@ -1,4 +1,4 @@
-/* NotesPlay — styles. Mobile first; wider screens get more room.
+/* Play Notes — styles. Mobile first; wider screens get more room.
    All colours live in the variables below: light grey and white, a light sky
    blue for buttons, and a warm orange for the selected note.
 
@@ -30,6 +30,7 @@
   --edit-text: #b45f1b;
   --tip: #fff8e6; /* the 💡 line that explains an option */
   --tip-text: #6b4e16;
+  --tip-border: #f0dca8;
   --success: #16803c;
   --success-soft: #e7f6ec;
   --danger: #b42318;
@@ -350,15 +351,38 @@ label.button.primary { color: var(--on-accent); }
   font-weight: 600;
 }
 .practice-hint.done { background: var(--success-soft); color: var(--success); }
+/* The 💡 bubble that explains an option, next to it with an arrow pointing at it (hints.js) */
 .tip {
-  margin: 8px 0 0;
-  padding: 8px 12px;
+  position: fixed;
+  z-index: 2000; /* over menus and the full screen piano */
+  max-width: min(300px, calc(100vw - 16px));
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--tip-border);
   border-radius: var(--radius-sm);
   background: var(--tip);
   color: var(--tip-text);
-  font-size: 0.92rem;
+  box-shadow: var(--shadow-pop);
+  font-size: 0.88rem;
   line-height: 1.4;
+  pointer-events: none; /* never in the way of the next tap */
+  animation: tip-in 0.12s ease-out;
 }
+.tip::before { content: "💡 "; }
+.tip::after {
+  content: "";
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  width: 10px;
+  height: 10px;
+  background: var(--tip);
+  border: 1px solid var(--tip-border);
+  transform: translateX(-50%) rotate(45deg);
+}
+.tip[data-side="above"]::after { bottom: -6px; border-top: 0; border-left: 0; }
+.tip[data-side="below"]::after { top: -6px; border-bottom: 0; border-right: 0; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
 
 /* ---------- 6. Piano ---------- */
 .piano-card { padding: 12px; overflow-x: auto; }

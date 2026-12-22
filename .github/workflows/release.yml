@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: notesplay-publish
+  group: playnotes-publish
 
 jobs:
   plan:
@@ -134,9 +134,9 @@ jobs:
           TAG: ${{ needs.plan.outputs.tag }}
           HEAD: ${{ needs.plan.outputs.head }}
         run: |
-          (cd web && zip -q -r ../NotesPlay-web.zip .)
-          gh release create "$TAG" NotesPlay-web.zip --target "$HEAD" \
-            --title "NotesPlay $TAG" --notes-file .github/release-description.md --latest
+          (cd web && zip -q -r ../Play-Notes-web.zip .)
+          gh release create "$TAG" Play-Notes-web.zip --target "$HEAD" \
+            --title "Play Notes $TAG" --notes-file .github/release-description.md --latest
       - name: Upload the GitHub Pages site
         uses: actions/upload-pages-artifact@v5
         with:

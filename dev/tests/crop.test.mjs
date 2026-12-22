@@ -23,7 +23,7 @@ async function openApp(viewport = { width: 1200, height: 900 }) {
   page = await browser.newPage({ viewport });
   errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem("notesplay-welcomed", "1")); // no welcome screen
+  await page.addInitScript(() => localStorage.setItem("playnotes-welcomed", "1")); // no welcome screen
   await page.goto(URL);
   await page.waitForFunction(() => window.nsp);
   await page.click('[data-tab="image"]');

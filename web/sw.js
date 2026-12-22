@@ -4,7 +4,7 @@
 // you edit the code); when offline the last saved copy is used.
 // The release workflow replaces "dev" with the version number.
 const VERSION = "dev";
-const CACHE = `notesplay-${VERSION}`;
+const CACHE = `playnotes-${VERSION}`;
 
 const FILES = [
   "./",

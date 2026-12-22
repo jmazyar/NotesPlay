@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NotesPlay</title>
+  <title>Play Notes</title>
   <meta name="description" content="Read notes from a photo and play them, or play the piano and see the notes on the staff. Scales, modes and more.">
   <meta name="author" content="Javad Mazyar">
   <meta name="theme-color" content="#ffffff">
@@ -21,7 +21,7 @@
     <div class="brand">
       <img src="icons/icon.svg" alt="" width="40" height="40">
       <div>
-        <h1>NotesPlay</h1>
+        <h1>Play Notes</h1>
         <p class="tagline">Play notes, read music, learn scales</p>
       </div>
     </div>
@@ -50,6 +50,7 @@
           </div>
         </details>
         <div class="bar-end">
+          <button id="clear" aria-label="Clear the staff">🗑️<span class="wide"> Clear</span></button>
           <button id="undo" aria-label="Undo" disabled>↶</button>
           <button id="redo" aria-label="Redo" disabled>↷</button>
           <details class="menu" id="more-menu">
@@ -98,8 +99,6 @@
               <button id="export-midi">🎼 Save as MIDI file</button>
               <button id="export-png">🖼️ Save as picture (PNG)</button>
               <button id="print">🖨️ Print</button>
-              <hr>
-              <button id="clear">🗑️ Clear the staff</button>
             </div>
           </details>
         </div>
@@ -153,7 +152,6 @@
         <button data-edit="delete">Delete</button>
         <button data-edit="done" class="primary">Done</button>
       </div>
-      <p id="tip" class="tip" role="status" hidden></p>
       <p id="edit-hint" class="hint" hidden>Tap an empty spot on the staff to write a note there, or play the piano. For a chord, hold a key and press the others. Tap a note to change it, or to play from there.</p>
       <p id="scale-guess" class="hint"></p>
     </section>
@@ -270,10 +268,12 @@
       Built with <a href="https://www.vexflow.com/">VexFlow</a> and <a href="https://tonejs.github.io/">Tone.js</a></p>
     <p>Piano sound: Salamander Grand Piano by Alexander Holm
       (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>)</p>
-    <p><a href="https://github.com/jmazyar/NotesPlay">Source on GitHub</a> ·
-      <a href="https://github.com/jmazyar/NotesPlay/blob/main/LICENSE">MIT License</a> ·
+    <p><a href="https://github.com/jmazyar/Play-Notes">Source on GitHub</a> ·
+      <a href="https://github.com/jmazyar/Play-Notes/blob/main/LICENSE">MIT License</a> ·
       <a href="https://github.com/sponsors/jmazyar">Sponsor</a> ·
       <span id="version">dev</span></p>
   </footer>
+  <!-- The 💡 bubble that explains an option, next to it (see hints.js) -->
+  <div id="tip" class="tip" role="tooltip" hidden></div>
 </body>
 </html>

@@ -80,7 +80,7 @@ export function setSong(song, id = null) {
 }
 
 // The first time (with nothing on the staff yet), three big choices instead of an empty staff.
-const WELCOMED = "notesplay-welcomed";
+const WELCOMED = "playnotes-welcomed";
 let welcomed = loadSetting(WELCOMED, "1") === "1"; // storage off: no welcome every time
 function setWelcomed() {
   welcomed = true;
@@ -134,7 +134,7 @@ function updateHistoryButtons() {
 // Saving waits for a quiet moment (not on every key while playing fast), and happens
 // at once when the page is closed or hidden.
 // ---------------------------------------------------------------------------
-const SAVED = "notesplay-player";
+const SAVED = "playnotes-player";
 let saveTimer = null;
 function saveSoon() {
   clearTimeout(saveTimer);
@@ -198,8 +198,9 @@ export function setUpSheet() {
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && save());
 
   $("#clear").addEventListener("click", () => {
-    closeMoreMenu();
+    if (noNotes()) return;
     setSong(emptySong(activePart().clef, state.song.time));
+    showToast("The staff is empty. ↶ Undo brings the notes back.");
   });
   $("#add-hand").addEventListener("click", () => {
     closeMoreMenu();
@@ -251,7 +252,7 @@ export function setUpSheet() {
 
   $("#names").addEventListener("change", render);
   // Colour notes by pitch, on the staff and the piano: easier to find the key at first.
-  const COLOURS = "notesplay-colours";
+  const COLOURS = "playnotes-colours";
   $("#colours").checked = loadSetting(COLOURS) === "1";
   $("#piano").classList.toggle("coloured", $("#colours").checked);
   $("#colours").addEventListener("change", (e) => {

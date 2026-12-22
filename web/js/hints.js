@@ -70,53 +70,117 @@ export const HINTS = {
   "#piano-full": "⤢ Shows the piano full screen with big keys, easier to play on a phone (turn it sideways). What you play is still written.",
 };
 
+// How hints show: a bubble next to the option, pointing at it.
+//   Mouse: rest on an option for a moment. Touch: tap it (it still does its job); the
+//   bubble fades after a few seconds. Keyboard: move to it with Tab.
+const HOVER_DELAY_MS = 450; // so the bubbles do not flicker while the mouse passes by
+const TOUCH_SHOW_MS = 4000;
+const GAP = 10; // between the option and the bubble (room for its arrow)
+const EDGE = 8; // the bubble keeps this far from the window's edges
+
 /**
- * Show the hints in `line` (an element) for the options inside `root`.
- * A hint stays until another one is shown, or for a while after the pointer leaves.
+ * Show the hints for the options inside `root` in `bubble` (an element), next to each option.
+ * When a bubble is already showing, pointing at another option moves it there at once.
  */
-export function setUpHints(root, line) {
-  let timer;
-  const show = (text) => {
-    clearTimeout(timer);
-    line.textContent = `💡 ${text}`;
-    line.hidden = false;
-  };
-  const hideSoon = () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => (line.hidden = true), 6000);
-  };
+export function setUpHints(root, bubble) {
   const hints = Object.entries(HINTS);
   const any = hints.map(([selector]) => selector).join(", ");
+  let anchor = null; // the option the bubble points at
+  let showTimer, hideTimer;
+
+  /** The hint for what is under the pointer, and the element it belongs to: { text, at } or null. */
   const hintFor = (target) => {
-    if (!target.closest) return null;
-    // A checkbox's hint also belongs to the words next to it.
+    if (!target?.closest) return null;
+    // A checkbox's hint also belongs to the words next to it: the bubble points at the whole label.
     const label = target.closest("label");
     // Most of what the pointer passes over has no hint: one check for all of them first.
     if (!target.closest(any) && !label?.querySelector(any)) return null;
     for (const [selector, text] of hints) {
-      if (target.closest(selector) || label?.querySelector(selector)) return text;
+      const at = target.closest(selector) ?? (label?.querySelector(selector) && label);
+      if (at) return { text, at };
     }
     return null;
   };
-  // Pointing with a mouse shows the hint; a touch shows it on the tap itself.
+
+  const place = () => {
+    const box = anchor.getBoundingClientRect();
+    const own = bubble.getBoundingClientRect();
+    const middle = box.left + box.width / 2;
+    const left = Math.min(Math.max(EDGE, middle - own.width / 2), window.innerWidth - own.width - EDGE);
+    // Above the option, or below it when there is no room above.
+    const above = box.top - own.height - GAP >= EDGE;
+    bubble.dataset.side = above ? "above" : "below";
+    bubble.style.left = `${left}px`;
+    bubble.style.top = `${above ? box.top - own.height - GAP : box.bottom + GAP}px`;
+    bubble.style.setProperty("--arrow-x", `${Math.min(Math.max(14, middle - left), own.width - 14)}px`);
+  };
+
+  const show = ({ text, at }) => {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    if (anchor !== at) anchor?.removeAttribute("aria-describedby");
+    anchor = at;
+    bubble.textContent = text;
+    // In full screen only the full screen part is seen: the bubble goes in there.
+    const home = document.fullscreenElement ?? document.webkitFullscreenElement ?? document.body;
+    if (bubble.parentElement !== home) home.append(bubble);
+    bubble.hidden = false;
+    at.setAttribute("aria-describedby", bubble.id); // screen readers read it with the option
+    place();
+  };
+  const hide = () => {
+    clearTimeout(showTimer);
+    clearTimeout(hideTimer);
+    bubble.hidden = true;
+    anchor?.removeAttribute("aria-describedby");
+    anchor = null;
+  };
+  const hideIn = (ms) => {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hide, ms);
+  };
+
+  // Mouse: show after resting a moment (at once when a bubble is showing already).
   root.addEventListener("pointerover", (event) => {
     if (event.pointerType !== "mouse") return;
-    const text = hintFor(event.target);
-    if (text) show(text);
+    const hint = hintFor(event.target);
+    if (!hint) return;
+    if (hint.at === anchor) return void clearTimeout(hideTimer);
+    clearTimeout(showTimer);
+    if (anchor && !bubble.hidden) show(hint);
+    else showTimer = setTimeout(() => show(hint), HOVER_DELAY_MS);
   });
   root.addEventListener("pointerout", (event) => {
-    if (event.pointerType === "mouse" && hintFor(event.target)) hideSoon();
+    if (event.pointerType !== "mouse") return;
+    const hint = hintFor(event.target);
+    if (!hint || hint.at.contains(event.relatedTarget)) return; // still on the same option
+    clearTimeout(showTimer);
+    if (hint.at === anchor) hideIn(250);
   });
+  // A tap or click: show it at once (a touch only for a while). It still does its own job.
+  let lastPointer = "mouse";
+  root.addEventListener("pointerdown", (event) => (lastPointer = event.pointerType), true);
   root.addEventListener("click", (event) => {
-    const text = hintFor(event.target);
-    if (text) {
-      show(text);
-      hideSoon();
+    const hint = hintFor(event.target);
+    if (hint) {
+      show(hint);
+      if (lastPointer !== "mouse") hideIn(TOUCH_SHOW_MS);
     }
+    // The click may have closed a menu, or hidden the option: then the bubble goes too.
+    requestAnimationFrame(() => anchor && !anchor.getClientRects().length && hide());
   });
+  // Keyboard: the option moved to with Tab.
   root.addEventListener("focusin", (event) => {
-    if (!event.target.matches(":focus-visible")) return; // keyboard users only: a click shows it already
-    const text = hintFor(event.target);
-    if (text) show(text);
+    if (!event.target.matches(":focus-visible")) return; // a click shows it already
+    const hint = hintFor(event.target);
+    if (hint) show(hint);
   });
+  root.addEventListener("focusout", (event) => {
+    if (anchor?.contains(event.target) && !anchor.contains(event.relatedTarget) && lastPointer === "keyboard") hide();
+  });
+  root.addEventListener("keydown", () => (lastPointer = "keyboard"), true);
+  document.addEventListener("keydown", (event) => event.key === "Escape" && hide());
+  // The page scrolls or changes size: the bubble would point at the wrong place.
+  window.addEventListener("scroll", hide, { capture: true, passive: true });
+  window.addEventListener("resize", hide);
 }

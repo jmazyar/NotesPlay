@@ -22,7 +22,7 @@ async function openApp(options = {}) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, ...options });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.addInitScript(() => localStorage.setItem("notesplay-welcomed", "1")); // no welcome screen
+  await page.addInitScript(() => localStorage.setItem("playnotes-welcomed", "1")); // no welcome screen
   if (options.noFullscreen) await page.addInitScript(() => {
     // Like an iPhone: no full screen for elements.
     Element.prototype.requestFullscreen = undefined;

@@ -1,8 +1,8 @@
 // library.js — "My songs": pieces saved by name in this browser, and the best
 // play-along score of every song. Nothing leaves the device.
 
-const SONGS_KEY = "notesplay-my-songs";
-const SCORES_KEY = "notesplay-scores";
+const SONGS_KEY = "playnotes-my-songs";
+const SCORES_KEY = "playnotes-scores";
 
 const read = (key, fallback) => {
   try {

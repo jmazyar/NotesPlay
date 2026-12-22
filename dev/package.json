@@ -1,8 +1,8 @@
 {
-  "name": "notesplay-dev",
+  "name": "playnotes-dev",
   "private": true,
   "license": "MIT",
-  "description": "Tools for developing NotesPlay. The app itself (in ../web) needs no build step.",
+  "description": "Tools for developing Play Notes. The app itself (in ../web) needs no build step.",
   "type": "module",
   "scripts": {
     "start": "node serve.mjs",
