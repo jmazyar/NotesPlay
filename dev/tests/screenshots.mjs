@@ -15,8 +15,6 @@ async function shoot(name, viewport, steps, deviceScaleFactor = 1) {
   await page.waitForFunction(() => window.nsp);
   await page.evaluate(() => document.fonts.ready);
   await steps(page);
-  // A full-page picture is taken in pieces; a sticky header would show up in the middle.
-  await page.addStyleTag({ content: ".app-header { position: static !important; }" });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });

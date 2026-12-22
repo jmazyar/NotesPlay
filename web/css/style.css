@@ -85,11 +85,8 @@ kbd {
 .narrow { display: none; }
 
 /* ---------- 3. Layout ---------- */
-/* Header: stays at the top, see-through */
+/* Header: scrolls away with the page, leaving the screen to the staff and piano */
 .app-header {
-  position: sticky;
-  top: 0;
-  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -269,9 +266,9 @@ label.button.primary { color: var(--on-accent); }
   /* Always this tall, so the piano below stays in place while notes are written;
      long songs scroll here, and the staff follows the note just written.
      The height is what the window has left after the bars and the piano
-     (about 420px), so the whole staff and the piano fit on the screen together. */
-  height: clamp(160px, 100vh - 420px, 520px);
-  height: clamp(160px, 100svh - 420px, 520px); /* svh: the same with or without a phone's address bar, so it never changes while scrolling */
+     (about 460px), so the whole staff and the piano fit on the screen together. */
+  height: clamp(160px, 100vh - 460px, 520px);
+  height: clamp(160px, 100svh - 460px, 520px); /* svh: the same with or without a phone's address bar, so it never changes while scrolling */
   /* (no overscroll-behavior: contain: at the top or end of the staff, the wheel or
      a finger goes on to scroll the page, so the page never feels stuck under the pointer) */
   scrollbar-gutter: stable; /* room for a scrollbar, so the width does not change */
@@ -325,21 +322,40 @@ label.button.primary { color: var(--on-accent); }
 .welcome-choices small { color: var(--muted); font-weight: 400; }
 .welcome-choices button:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
 
+/* The bar under the staff: new notes (write bar) or the selected note (edit bar).
+   Both sit in the same grid cell; the one not in use is hidden but keeps its room,
+   so the area is always as tall as the taller of the two and the piano never moves. */
+.note-bars { display: grid; margin-top: 12px; }
+.note-bars > .toolbar {
+  grid-area: 1 / 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+.note-bars > [hidden] { display: flex !important; visibility: hidden; }
+/* Rows: what changes the notes on top, the actions (Paste; Copy, Delete, Done) below.
+   A row wraps between groups, never inside one. */
+.bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.bar-group { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px; }
+.bar-actions { justify-content: flex-end; min-height: 40px; }
+.bar-tip { margin-right: auto; color: var(--muted); font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+
 /* Length of the notes you write (by tapping the staff or playing the piano) */
-.write-bar { margin-top: 12px; }
 .write-label { font-weight: 600; color: var(--muted); }
 
 /* Changing a selected note */
-.edit-bar {
-  margin-top: 12px;
-  padding: 8px 10px;
+.note-bars > .edit-bar {
   background: var(--edit);
-  border: 1px solid var(--edit-border);
-  border-radius: var(--radius-md);
+  border-color: var(--edit-border);
   color: var(--edit-text);
 }
+/* The selected note's name: a fixed width, so the buttons next to it stay in place */
+#edit-label { width: 9.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .edit-bar button { min-width: 40px; justify-content: center; }
-.edit-bar > button:not(.primary) { background: var(--card); color: #262b27; box-shadow: var(--shadow-pill); }
+.edit-bar .bar-group > button:not(.primary), .edit-bar .bar-actions > button:not(.primary) { background: var(--card); color: #262b27; box-shadow: var(--shadow-pill); }
 .edit-bar [data-edit="#"], .edit-bar [data-edit="b"], .edit-bar [data-edit="n"] { font-size: 1.2rem; }
 .edit-bar .segmented { background: #fbe9d6; }
 .edit-bar .segmented button { color: #8a7a74; }
@@ -638,11 +654,14 @@ footer a:hover { text-decoration: underline; }
   .transport { gap: 4px; }
   .transport #play { min-width: 0; padding: 6px 12px; }
   .bar-end { gap: 4px; }
-  .write-bar, .edit-bar { gap: 8px; }
   .write-label { display: none; }
   .segmented button { padding: 6px 8px; }
-  .edit-bar { padding: 8px; }
-  .edit-bar > button { padding: 8px 10px; }
+  .note-bars > .toolbar { padding: 8px; }
+  .bar-row { gap: 8px; }
+  .edit-bar button { padding: 8px 10px; }
+  .edit-bar .segmented button { padding: 6px 7px; }
+  #edit-label { width: 6.5em; }
+  .bar-tip { display: none; }
   .tabs button { padding: 6px 2px; font-size: 0.84rem; gap: 3px; }
   .piano { height: 150px; }
   .song-grid { grid-template-columns: 1fr; }

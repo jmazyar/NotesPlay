@@ -97,15 +97,15 @@ A dotted quarter followed by an eighth is the "long–short" rhythm of "Jin-gle 
 
 ## Changing notes
 
-Tap or click a note on the staff to select it (it turns orange), then:
+Tap or click a note on the staff to select it (it turns orange). The orange bar takes the place of the note lengths under the staff, at the same height, so the piano does not move:
 
 - **▲ ▼** move it one step up or down the staff, **♯ ♭ ♮** change its accidental, **1 ½ ¼ ⅛ 1/16** its length, **• Dot** adds or removes the dot;
-- **Rest** turns it into a silence, **Delete** removes it, **Done** ends editing;
+- on its second row, **⇢ Select more**, **📋 Copy**, **🗑️ Delete** removes it and **✓ Done** ends editing; **Rest** (first row) turns it into a silence;
 - a piano key replaces it with the key's note and selects the next note, handy for fixing notes read from a picture.
 
 **Drag** a note up or down to move it by lines and spaces. With a mouse any note can be dragged; on a touch screen, tap it first, then drag it (so a finger elsewhere still scrolls the staff).
 
-**Several notes at once:** <kbd>Shift</kbd>-click another note, or tap **⇢ Select more**, and every change applies to all selected notes. **📋 Copy** copies them; **📋 Paste** (next to the note lengths) puts them after the selected note, or at the end.
+**Several notes at once:** <kbd>Shift</kbd>-click another note, or tap **⇢ Select more**, and every change applies to all selected notes. **📋 Copy** copies them; **📋 Paste** (under the note lengths) puts them after the selected note, or at the end.
 
 On a computer keyboard: <kbd>↑</kbd> <kbd>↓</kbd> move the note, <kbd>←</kbd> <kbd>→</kbd> select the previous or next one, <kbd>Shift</kbd>+<kbd>→</kbd> selects one more, <kbd>.</kbd> adds or removes the dot, <kbd>Delete</kbd> removes it and <kbd>Esc</kbd> ends editing. <kbd>Ctrl</kbd>+<kbd>C</kbd>, <kbd>X</kbd>, <kbd>V</kbd> copy, cut and paste.
 

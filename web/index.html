@@ -114,43 +114,64 @@
       </div>
       <div id="staff" class="staff" aria-label="Music staff"></div>
       <p id="practice-hint" class="practice-hint" role="status" hidden></p>
-      <div id="write-bar" class="toolbar write-bar" aria-label="Length of new notes">
-        <div class="segmented" id="write-hand" role="group" aria-label="Write to" hidden>
-          <button data-hand="0" aria-label="Right hand"><span class="wide">Right hand</span><span class="narrow">R</span></button>
-          <button data-hand="1" aria-label="Left hand"><span class="wide">Left hand</span><span class="narrow">L</span></button>
+      <!-- The bar under the staff: the length of new notes, or (while a note is selected)
+           changing it. Both take the same place and height, so the piano never moves. -->
+      <div class="note-bars">
+        <div id="write-bar" class="toolbar write-bar" aria-label="Length of new notes">
+          <div class="bar-row">
+            <div class="segmented" id="write-hand" role="group" aria-label="Write to" hidden>
+              <button data-hand="0" aria-label="Right hand"><span class="wide">Right hand</span><span class="narrow">R</span></button>
+              <button data-hand="1" aria-label="Left hand"><span class="wide">Left hand</span><span class="narrow">L</span></button>
+            </div>
+            <div class="bar-group">
+              <span class="write-label">New notes</span>
+              <div class="segmented" id="duration">
+                <button data-value="w" aria-label="Whole note"><span class="wide">Whole</span><span class="narrow">1</span></button>
+                <button data-value="h" aria-label="Half note"><span class="wide">Half</span><span class="narrow">½</span></button>
+                <button data-value="q" class="selected" aria-label="Quarter note">♩<span class="wide"> Quarter</span><span class="narrow">¼</span></button>
+                <button data-value="8" aria-label="Eighth note">♪<span class="wide"> Eighth</span><span class="narrow">⅛</span></button>
+                <button data-value="16" aria-label="Sixteenth note">♬<span class="wide"> 16th</span><span class="narrow">1/16</span></button>
+              </div>
+            </div>
+            <div class="bar-group">
+              <button id="dot" class="toggle" aria-pressed="false">• Dotted</button>
+              <button id="rest">Rest</button>
+            </div>
+          </div>
+          <div class="bar-row bar-actions">
+            <span class="bar-tip">Tap the staff to add a note, or a note to change it.</span>
+            <button id="paste" hidden>📋 Paste</button>
+          </div>
         </div>
-        <span class="write-label">New notes</span>
-        <div class="segmented" id="duration">
-          <button data-value="w" aria-label="Whole note"><span class="wide">Whole</span><span class="narrow">1</span></button>
-          <button data-value="h" aria-label="Half note"><span class="wide">Half</span><span class="narrow">½</span></button>
-          <button data-value="q" class="selected" aria-label="Quarter note">♩<span class="wide"> Quarter</span><span class="narrow">¼</span></button>
-          <button data-value="8" aria-label="Eighth note">♪<span class="wide"> Eighth</span><span class="narrow">⅛</span></button>
-          <button data-value="16" aria-label="Sixteenth note">♬<span class="wide"> 16th</span><span class="narrow">1/16</span></button>
+        <div id="edit-bar" class="toolbar edit-bar" hidden>
+          <div class="bar-row">
+            <div class="bar-group">
+              <strong id="edit-label"></strong>
+              <button data-edit="up" aria-label="One step higher">▲</button>
+              <button data-edit="down" aria-label="One step lower">▼</button>
+              <button data-edit="#" aria-label="Sharp">♯</button>
+              <button data-edit="b" aria-label="Flat">♭</button>
+              <button data-edit="n" aria-label="Natural">♮</button>
+            </div>
+            <div class="bar-group">
+              <div class="segmented">
+                <button data-length="w" aria-label="Whole note">1</button>
+                <button data-length="h" aria-label="Half note">½</button>
+                <button data-length="q" aria-label="Quarter note">¼</button>
+                <button data-length="8" aria-label="Eighth note">⅛</button>
+                <button data-length="16" aria-label="Sixteenth note">1/16</button>
+              </div>
+              <button data-edit="dot" class="toggle" aria-pressed="false">• Dot</button>
+              <button data-edit="rest">Rest</button>
+            </div>
+          </div>
+          <div class="bar-row bar-actions">
+            <button data-edit="more" aria-label="Select one more note">⇢<span class="wide"> Select more</span></button>
+            <button data-edit="copy" aria-label="Copy">📋<span class="wide"> Copy</span></button>
+            <button data-edit="delete" aria-label="Delete">🗑️<span class="wide"> Delete</span></button>
+            <button data-edit="done" class="primary">✓ Done</button>
+          </div>
         </div>
-        <button id="dot" class="toggle" aria-pressed="false">• Dotted</button>
-        <button id="rest">Rest</button>
-        <button id="paste" hidden>📋 Paste</button>
-      </div>
-      <div id="edit-bar" class="toolbar edit-bar" hidden>
-        <strong id="edit-label"></strong>
-        <button data-edit="up" aria-label="One step higher">▲</button>
-        <button data-edit="down" aria-label="One step lower">▼</button>
-        <button data-edit="#" aria-label="Sharp">♯</button>
-        <button data-edit="b" aria-label="Flat">♭</button>
-        <button data-edit="n" aria-label="Natural">♮</button>
-        <div class="segmented">
-          <button data-length="w" aria-label="Whole note">1</button>
-          <button data-length="h" aria-label="Half note">½</button>
-          <button data-length="q" aria-label="Quarter note">¼</button>
-          <button data-length="8" aria-label="Eighth note">⅛</button>
-          <button data-length="16" aria-label="Sixteenth note">1/16</button>
-        </div>
-        <button data-edit="dot" class="toggle" aria-pressed="false">• Dot</button>
-        <button data-edit="rest">Rest</button>
-        <button data-edit="more" aria-label="Select one more note">⇢<span class="wide"> Select more</span></button>
-        <button data-edit="copy" aria-label="Copy">📋<span class="wide"> Copy</span></button>
-        <button data-edit="delete">Delete</button>
-        <button data-edit="done" class="primary">Done</button>
       </div>
       <p id="scale-guess" class="hint"></p>
     </section>
