@@ -209,6 +209,7 @@
       <button role="tab" data-tab="songs" aria-selected="false"><span aria-hidden="true">🎵</span> Songs</button>
       <button role="tab" data-tab="scales" aria-selected="false"><span aria-hidden="true">🎼</span> Scales</button>
       <button role="tab" data-tab="image" aria-selected="false"><span aria-hidden="true">📷</span> Image</button>
+      <button role="tab" data-tab="listen" aria-selected="false"><span aria-hidden="true">🎤</span> Listen</button>
     </nav>
 
     <section class="card tab-panel" data-panel="keyboard">
@@ -280,6 +281,20 @@
       <p id="image-status" class="status" role="status"></p>
       <div id="crop" class="crop" hidden></div>
       <div class="image-view"><canvas id="image-canvas" hidden></canvas></div>
+    </section>
+
+    <section class="card tab-panel" data-panel="listen" hidden>
+      <div class="toolbar">
+        <button id="listen-record" class="primary" aria-pressed="false">🎤 Record</button>
+        <label class="button">🎵 Choose a recording
+          <input id="listen-file" type="file" accept="audio/*" hidden>
+        </label>
+        <label>Tempo <input id="listen-tempo" type="number" min="30" max="240" step="1" placeholder="auto"> beats/min</label>
+      </div>
+      <p class="hint">Sing, hum, whistle or play a tune, one note at a time, and its notes are written on the staff.
+        It works best close to the microphone in a quiet room, with a short break between notes that repeat.
+        With the tempo on <em>auto</em> the app guesses it. Everything happens on your device: nothing is uploaded.</p>
+      <p id="listen-status" class="status" role="status"></p>
     </section>
 
     <div id="toast" class="toast" role="status" hidden></div>

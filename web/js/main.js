@@ -9,6 +9,7 @@
 //   keyboard.js  the piano writes notes; USB keyboards
 //   tabs.js      the tab bar and Scales           songs-tab.js  the Songs tab and My songs
 //   image-tab.js reading pictures                 sharing.js    links, print, downloads
+//   listen-tab.js recordings → notes (listen.js)
 //   settings.js  sound, tuning, install, offline
 import "./old-names.js"; // first: saved data under the app's old name
 import { emptySong } from "./song.js";
@@ -22,6 +23,7 @@ import { setUpKeyboard } from "./keyboard.js";
 import { setUpTabs, updateScale } from "./tabs.js";
 import { setUpSongsTab } from "./songs-tab.js";
 import { setUpImageTab } from "./image-tab.js";
+import { setUpListenTab } from "./listen-tab.js";
 import { setUpSharing, loadSharedNotes } from "./sharing.js";
 import { setUpSettings } from "./settings.js";
 
@@ -35,6 +37,7 @@ setUpKeyboard();
 setUpTabs();
 setUpSongsTab();
 setUpImageTab();
+setUpListenTab();
 setUpSettings();
 
 updateScale();

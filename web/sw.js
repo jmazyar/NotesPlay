@@ -37,6 +37,8 @@ const FILES = [
   "js/midi-input.js",
   "js/omr-worker.js",
   "js/crop.js",
+  "js/listen.js",
+  "js/listen-tab.js",
   "js/song.js",
   "js/songs.js",
   "js/version.js",

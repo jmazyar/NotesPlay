@@ -44,6 +44,7 @@ Play Notes reads the notes in a photo or picture of sheet music and plays them, 
 - [Songs](#songs)
 - [Scales](#scales)
 - [Image: from notes to playing](#image-from-notes-to-playing)
+- [Listen: from sound to notes](#listen-from-sound-to-notes)
 - [Settings](#settings)
 - [How it works](#how-it-works)
 - [License](#license)
@@ -189,11 +190,15 @@ The **Songs** tab has short pieces to start with. Pick one: its notes appear on 
 | Deck the Halls | Traditional | ★★ Easy |
 | We Wish You a Merry Christmas | Traditional | ★★ Easy |
 | Largo (Going Home) | Antonín Dvořák | ★★ Easy |
+| The Blue Danube (waltz theme) | Johann Strauss II | ★★ Easy |
+| Serenade for Strings, Waltz (opening) | Pyotr Ilyich Tchaikovsky | ★★ Easy |
 | Minuet in G | Christian Petzold | ★★★ Intermediate |
 | Greensleeves | Traditional | ★★★ Intermediate |
 | Für Elise (opening) | Ludwig van Beethoven | ★★★ Intermediate |
 | Canon in D (two hands) | Johann Pachelbel | ★★★ Intermediate |
 | In the Hall of the Mountain King (opening) | Edvard Grieg | ★★★ Intermediate |
+| Trumpet Concerto, Finale (theme) | Joseph Haydn | ★★★ Intermediate |
+| Symphony No. 5 (opening) | Ludwig van Beethoven | ★★★ Intermediate |
 | Eine kleine Nachtmusik (opening) | Wolfgang Amadeus Mozart | ★★★★ Advanced |
 | Rondo alla Turca (opening) | Wolfgang Amadeus Mozart | ★★★★ Advanced |
 | Prelude in C (opening, two hands) | Johann Sebastian Bach | ★★★★ Advanced |
@@ -240,6 +245,17 @@ It works best with printed music that is sharp, straight and evenly lit, photogr
 - Ties, time signatures and lyrics are ignored.
 - Handwritten music is not supported.
 
+## Listen: from sound to notes
+
+The **🎤 Listen** tab writes down a tune you sing, hum, whistle or play, one note at a time.
+
+1. Press **🎤 Record** and allow the microphone the first time; sing or play, then press **■ Stop recording** (it stops by itself after a minute). Or **🎵 Choose a recording**: an MP3, WAV, M4A or OGG file of one melody.
+2. The notes appear on the staff, in the key that needs the fewest sharps and flats, and the song tempo is set to the speed you sang at. Press **▶ Play** to hear them, and tap any note to fix it.
+
+**Tempo** is guessed from the notes (most notes of a tune are quarters or eighths). If the lengths come out twice too long or too short, type the tempo you sang at, and choose the recording again.
+
+The sound is analysed on your device and never uploaded. How: the pitch of every 12 ms is found with the YIN method (the shift at which the sound best matches itself), steady stretches of one pitch become notes, and their start times are fitted to sixteenths of a beat. It follows your reference tuning (Settings), so a singer tuned to 432 Hz is heard right. It works best close to the microphone in a quiet room, with a short break (a new syllable, like "da da") between notes that repeat. Chords, several instruments at once and songs with a band behind the voice are not written down.
+
 ## Settings
 
 **⚙️ Settings**, above the piano next to **✏️ Write notes to the staff**, opens these:
@@ -272,6 +288,8 @@ The whole app is in the [web](web/) folder. It is plain HTML, CSS and JavaScript
 | [web/js/tabs.js](web/js/tabs.js) | The tab bar, and the Scales tab |
 | [web/js/songs-tab.js](web/js/songs-tab.js) | The Songs tab: sample songs, My songs and best scores |
 | [web/js/image-tab.js](web/js/image-tab.js) | The Image tab: choosing, cropping and reading a picture |
+| [web/js/listen-tab.js](web/js/listen-tab.js) | The Listen tab: a microphone recording or a sound file → notes |
+| [web/js/listen.js](web/js/listen.js) | From sound to notes: pitch (YIN), notes, tempo, key and note lengths |
 | [web/js/sharing.js](web/js/sharing.js) | Links that carry the notes (both ways), printing, MIDI and picture downloads |
 | [web/js/settings.js](web/js/settings.js) | Sound and tuning, the install button, offline support |
 | [web/js/music.js](web/js/music.js) | Music theory: notes, frequencies, scales, scale spelling and detection |

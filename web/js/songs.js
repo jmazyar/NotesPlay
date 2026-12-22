@@ -367,6 +367,41 @@ export const SONGS = [
     ],
   },
   {
+    id: "blue-danube",
+    title: "The Blue Danube (waltz theme)",
+    by: "Johann Strauss II",
+    level: "Easy",
+    tempo: 150,
+    time: "3/4",
+    pickup: 1,
+    key: "D",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "D4/q D4/q F#4 A4 A4/h A5/q A5/h F#5/q F#5/h D4/q D4/q F#4 A4 A4/h A5/q A5/h G5/q G5/h " +
+          "C#4/q C#4/q E4 B4 B4/h B5/q B5/h G5/q G5/h C#4/q C#4/q E4 B4 B4/h B5/q B5/h F#5/q F#5/h " +
+          "D4/q D4/q F#4 A4 D5/h D6/q D6/h A5/q A5/h D4/q D4/q F#4 A4 D5/h D6/q D6/h B5/q B5/h E4/q " +
+          "E4/q G4 B4 B4/h. R/q G#4 A4 F#5/h. R/q D5 F#4 F#4/h E4/q B4/h A4/q D4/q. D5/8 D5/q D5/h",
+      },
+    ],
+  },
+  {
+    id: "tchaikovsky-waltz",
+    title: "Serenade for Strings, Waltz (opening)",
+    by: "Pyotr Ilyich Tchaikovsky",
+    level: "Easy",
+    tempo: 140,
+    time: "3/4",
+    key: "G",
+    parts: [
+      {
+        clef: "treble",
+        notes: "R/q B3 C4 D4 E4 F#4 G4/h A4/q B4/8 R/8 D4/h R/q G4 A4 B4 A4 B4 D5/8 R/8 G4/q B4 A4/h.",
+      },
+    ],
+  },
+  {
     id: "minuet-in-g",
     title: "Minuet in G",
     by: "Christian Petzold",
@@ -451,6 +486,44 @@ export const SONGS = [
           "A3/8 B3 C4 D4 E4 C4 E4/q D#4/8 B3 D#4/q D4/8 Bb3 D4/q A3/8 B3 C4 D4 E4 C4 E4 A4 G4 E4 C4 " +
           "E4 G4/h A3/8 B3 C4 D4 E4 C4 E4/q D#4/8 B3 D#4/q D4/8 Bb3 D4/q A3/8 B3 C4 D4 E4 C4 E4 A4 " +
           "G4 E4 C4 E4 G4/h",
+      },
+    ],
+  },
+  {
+    id: "haydn-trumpet",
+    title: "Trumpet Concerto, Finale (theme)",
+    by: "Joseph Haydn",
+    level: "Intermediate",
+    tempo: 100,
+    time: "2/4",
+    key: "Eb",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "Bb4/q. Eb5/8 C5/q. Eb5/8 D5/8 F5 Bb4 D5 Eb5/q R/8 Eb5 D5/8 F5 Bb4 D5 Eb5/q R/8 Eb5 D5/16 " +
+          "Eb5 F5 D5 Bb4 C5 D5 Bb4 Eb5/q. F5/16 G5 Ab5/8 Ab5 G5 G5 F5/8 F5 Eb5 Eb5 D5/16 Eb5 F5 G5 " +
+          "F5 Eb5 D5 C5 Bb4/q R/q Bb4/q. Eb5/8 C5/q. Eb5/8 D5/8 F5 Bb4 D5 Eb5/q R/8 Eb5 D5/8 F5 Bb4 " +
+          "D5 Eb5/q R/8 Eb5 D5/16 Eb5 F5 D5 Bb4 C5 D5 Bb4 Eb5/q. F5/16 G5 Ab5/8 Ab5 G5 G5 F5/8 F5 " +
+          "Eb5 Eb5 F5/16 G5 Ab5 F5 D5 Eb5 F5 D5 Eb5/q R/q",
+      },
+    ],
+  },
+  {
+    id: "beethoven-5",
+    title: "Symphony No. 5 (opening)",
+    by: "Ludwig van Beethoven",
+    level: "Intermediate",
+    tempo: 160,
+    time: "2/4",
+    key: "Eb",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "R/8 G4/8 G4 G4 Eb4/h R/8 F4 F4 F4 D4/h R/h R/8 G4 G4 G4 Eb4/8 Ab4 Ab4 Ab4 G4/8 Eb5 Eb5 " +
+          "Eb5 C5/h R/8 G4 G4 G4 D4/8 Ab4 Ab4 Ab4 G4/8 F5 F5 F5 D5/h R/8 G5 G5 F5 Eb5/h D5/8 G5 G5 " +
+          "F5 Eb5/h D5/8 G5 G5 F5 Eb5/q R/q C5/q R/q G5/h R/8 Ab4 Ab4 Ab4 F4/h",
       },
     ],
   },

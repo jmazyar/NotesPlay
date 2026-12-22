@@ -10,12 +10,12 @@ import { startServer } from "../serve.mjs";
 export let page, errors, browser, URL;
 let server;
 
-/** Start a server and a browser before this file's tests, and stop them after. */
-export function useBrowser() {
+/** Start a server and a browser before this file's tests, and stop them after. `launch`: Chromium's options. */
+export function useBrowser(launch = {}) {
   before(async () => {
     server = await startServer(0); // 0: any free port, so files running together never clash
     URL = `http://127.0.0.1:${server.address().port}/`;
-    browser = await chromium.launch();
+    browser = await chromium.launch(launch);
   });
   after(async () => {
     await browser?.close();

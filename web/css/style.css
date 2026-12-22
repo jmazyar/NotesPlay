@@ -500,6 +500,9 @@ body:has(.piano-card.full) { overflow: hidden; }
 .settings { padding: 10px 12px; margin: 0 0 10px; background: var(--fill); border-radius: var(--radius-md); }
 .settings select, .settings input[type="number"], .settings button { background: var(--card); }
 .midi-status { color: var(--muted); font-size: 0.9rem; }
+/* Listen tab: the Record button while recording */
+#listen-record.recording { background: var(--danger); box-shadow: none; }
+#listen-tempo::placeholder { color: var(--muted); }
 #ios-hint { margin: 0; }
 
 /* ---------- 8. Songs tab ---------- */

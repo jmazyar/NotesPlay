@@ -126,9 +126,9 @@ test("the tabs can be used with the arrow keys", async () => {
   assert.equal(await page.isVisible('[data-panel="songs"]'), true);
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft"); // round to the last tab
-  assert.equal(await page.getAttribute('[data-tab="image"]', "aria-selected"), "true");
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.tab), "image");
-  assert.equal(await page.getAttribute('[data-tab="image"]', "aria-controls"), "panel-image");
+  assert.equal(await page.getAttribute('[data-tab="listen"]', "aria-selected"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.tab), "listen");
+  assert.equal(await page.getAttribute('[data-tab="listen"]', "aria-controls"), "panel-listen");
   assert.deepEqual(errors, []);
   await page.close();
 });
