@@ -1117,20 +1117,17 @@ test("changing the speed while playing along keeps playing along", async () => {
   await page.close();
 });
 
-test("sound and tuning are kept, the help can be hidden, and Reset settings brings it all back", async () => {
+test("sound and tuning are kept, and Reset settings brings them back", async () => {
   await openApp();
   assert.equal(await page.isVisible("#settings"), false);
   await page.click("#settings-toggle");
   await page.selectOption("#sound", "synth");
   await page.fill("#tuning", "432");
   await page.locator("#tuning").blur(); // leaving the field takes the new tuning
-  await page.click("#edit-hint-close");
-  assert.equal(await page.isVisible("#edit-hint"), false);
   await page.reload();
   await page.waitForFunction(() => window.nsp);
   assert.equal(await page.inputValue("#sound"), "synth");
   assert.equal(await page.inputValue("#tuning"), "432");
-  assert.equal(await page.isVisible("#edit-hint"), false);
   // Reset: everything as at first (after a question), and the page loads again.
   await page.click("#settings-toggle");
   page.once("dialog", (d) => d.accept());
@@ -1138,7 +1135,6 @@ test("sound and tuning are kept, the help can be hidden, and Reset settings brin
   await page.waitForFunction(() => window.nsp);
   assert.equal(await page.inputValue("#sound"), "piano");
   assert.equal(await page.inputValue("#tuning"), "440");
-  assert.equal(await page.isVisible("#edit-hint"), true);
   assert.deepEqual(errors, []);
   await page.close();
 });

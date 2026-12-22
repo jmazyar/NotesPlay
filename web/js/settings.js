@@ -6,10 +6,10 @@ import { $, loadSetting, saveSetting, removeSetting } from "./app.js";
 const SOUND = "playnotes-sound";
 const TUNING = "playnotes-tuning";
 /**
- * What ↺ Reset settings forgets: the settings, the colours, the closed help and the
+ * What ↺ Reset settings forgets: the settings, the colours, the
  * welcome, and the MIDI keyboard. The notes on the staff, My songs and the scores stay.
  */
-const RESET = [SOUND, TUNING, "playnotes-colours", "playnotes-edit-hint-closed", "playnotes-welcomed", "playnotes-midi-input"];
+const RESET = [SOUND, TUNING, "playnotes-colours", "playnotes-welcomed", "playnotes-midi-input"];
 
 export function setUpSettings() {
   // ⚙️ Settings opens and closes the settings in the piano's frame.

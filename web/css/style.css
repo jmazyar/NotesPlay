@@ -268,10 +268,10 @@ label.button.primary { color: var(--on-accent); }
   overflow: auto;
   /* Always this tall, so the piano below stays in place while notes are written;
      long songs scroll here, and the staff follows the note just written.
-     The height is what the window has left after the bars, the help and the piano
-     (about 480px), so the whole staff and the piano fit on the screen together. */
-  height: clamp(160px, 100vh - 480px, 520px);
-  height: clamp(160px, 100svh - 480px, 520px); /* svh: the same with or without a phone's address bar, so it never changes while scrolling */
+     The height is what the window has left after the bars and the piano
+     (about 420px), so the whole staff and the piano fit on the screen together. */
+  height: clamp(160px, 100vh - 420px, 520px);
+  height: clamp(160px, 100svh - 420px, 520px); /* svh: the same with or without a phone's address bar, so it never changes while scrolling */
   overscroll-behavior: contain;
   scrollbar-gutter: stable; /* room for a scrollbar, so the width does not change */
   background: var(--paper);
@@ -344,11 +344,6 @@ label.button.primary { color: var(--on-accent); }
 .edit-bar .segmented button { color: #8a7a74; }
 .edit-bar .segmented button.selected { background: var(--card); color: var(--edit-text); }
 .edit-bar .toggle[aria-pressed="true"] { background: var(--card); color: var(--edit-text); box-shadow: inset 0 0 0 1.5px var(--edit-text); }
-
-/* Help under the staff, with a ✕ to hide it for good (⚙️ Reset settings brings it back) */
-.hint.closable { position: relative; padding-right: 36px; }
-.close-hint { position: absolute; top: -4px; right: 0; min-height: 0; padding: 4px 8px; background: transparent; color: var(--muted); font-size: 0.85rem; }
-.close-hint:hover { color: var(--text); }
 
 /* Messages under the staff: practice progress, and the 💡 line that explains an option */
 .practice-hint {

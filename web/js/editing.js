@@ -2,19 +2,9 @@
 // adding by tapping, copy and paste, and the keyboard shortcuts for all of it.
 import { DURATIONS, moveStep, inKey, baseDuration, isDotted, withDot, prettyName } from "./music.js";
 import { playNote } from "./audio.js";
-import { $, state, activePart, selectedEvent, selectedEvents, newLength, showToast, speedLabel, loadSetting, saveSetting } from "./app.js";
+import { $, state, activePart, selectedEvent, selectedEvents, newLength, showToast, speedLabel } from "./app.js";
 import { render, remember, undo, redo, keepNoteInView } from "./sheet.js";
 import { playStaff, stopStaff, playsFromSelected } from "./playback.js";
-
-// The help under the staff: its ✕ hides it for good (⚙️ Reset settings brings it back).
-export const EDIT_HINT_CLOSED = "playnotes-edit-hint-closed";
-const editHintClosed = () => loadSetting(EDIT_HINT_CLOSED) === "1";
-function setUpEditHint() {
-  $("#edit-hint-close").addEventListener("click", () => {
-    saveSetting(EDIT_HINT_CLOSED, "1");
-    $("#edit-hint").hidden = true;
-  });
-}
 
 /** A tap on a note: select it (again: unselect). With Shift, select all notes up to it. */
 export function select(part, index, extend = false) {
@@ -88,7 +78,6 @@ function paste() {
 export function renderEditBar() {
   const event = selectedEvent();
   $("#edit-bar").hidden = !event;
-  $("#edit-hint").hidden = !!event || editHintClosed();
   $("#write-bar").hidden = !!event; // while a note is selected, the edit bar sets its length
   // With a note selected, Play starts at that note instead of the beginning (see playRange).
   // A speed other than the song's own is shown too, so it is not forgotten.
@@ -187,7 +176,6 @@ function onKey(event) {
 }
 
 export function setUpEditing() {
-  setUpEditHint();
   $("#paste").addEventListener("click", paste);
   for (const button of document.querySelectorAll("#edit-bar [data-edit]")) {
     button.addEventListener("click", () => edit(button.dataset.edit));
