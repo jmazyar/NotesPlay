@@ -70,6 +70,14 @@ const more = [
   ["minuet", { key: "G", beam: true, rows: ["D5/q G4/8 A4 B4 C5 D5/q G4 G4", "E5/q C5/8 D5 E5 F5 G5/q G4 G4", "C5/q D5/8 C5 B4 A4 B4/q C5/8 B4 A4 G4", "F4/q G4/8 A4 B4 G4 A4/h."] }],
   // Bass clef: "Twinkle, Twinkle, Little Star", low
   ["bass", { clef: "bass", rows: ["C3/q C3 G3 G3 A3 A3 G3/h", "F3/q F3 E3 E3 D3 D3 C3/h"] }],
+  // Dotted notes: "Silent Night" (Gruber), in C
+  ["dotted", { rows: ["G4/q. A4/8 G4/q E4/h. G4/q. A4/8 G4/q E4/h.", "D5/h D5/q B4/h. C5/h C5/q G4/h."] }],
+  // A key with a flat (F major: every B is B♭): "Ode to Joy" in F
+  ["flats", { key: "F", rows: ["A4/q A4 B4 C5 C5 B4 A4 G4", "F4 F4 G4 A4 A4/q. G4/8 G4/h"] }],
+  // Sharps and a natural written before the notes, and beamed sixteenths: the opening of "Für Elise"
+  ["sharps", { beam: true, rows: ["E5/16 D#5 E5 D#5 E5 B4 Dn5 C5 A4/h", "C4/8 E4 A4/q B4/h E4/8 G#4 B4/q C5/h"] }],
+  // Chords: three notes at once, C – F – G – C and back
+  ["chords", { rows: ["C4+E4+G4/h F4+A4+C5 G4+B4+D5 C4+E4+G4", "A4+C5+E5/q F4+A4+C5 G4+B4+D5 G4+B4+D5 C4+E4+G4/h C4+E4+G4"] }],
   // Like a photo from a phone: tilted, a little blurred, unevenly lit ("Frère Jacques")
   ["photo", { photo: { angle: 2, blur: 0.7, light: 0.3, noise: 14 }, rows: ["C4/q D4 E4 C4 C4 D4 E4 C4", "E4 F4 G4/h E4/q F4 G4/h"] }],
 ];

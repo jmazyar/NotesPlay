@@ -143,6 +143,38 @@ export const SONGS = [
     ],
   },
   {
+    id: "au-clair-de-la-lune",
+    title: "Au Clair de la Lune",
+    by: "Traditional",
+    level: "Beginner",
+    tempo: 100,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "C4/q C4 C4 D4 E4/h D4 C4/q E4 D4 D4 C4/w C4/q C4 C4 D4 E4/h D4 C4/q E4 D4 D4 C4/w D4/q " +
+          "D4 D4 D4 A3/h A3 D4/q C4 B3 A3 G3/w C4/q C4 C4 D4 E4/h D4 C4/q E4 D4 D4 C4/w",
+      },
+    ],
+  },
+  {
+    id: "yankee-doodle",
+    title: "Yankee Doodle",
+    by: "Traditional",
+    level: "Beginner",
+    tempo: 120,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "C4/q C4 D4 E4 C4 E4 D4 G3 C4 C4 D4 E4 C4/h B3 C4/q C4 D4 E4 F4 E4 D4 C4 B3 G3 A3 B3 C4/h " +
+          "C4",
+      },
+    ],
+  },
+  {
     id: "ode-to-joy",
     title: "Ode to Joy",
     by: "Ludwig van Beethoven",
@@ -267,6 +299,74 @@ export const SONGS = [
     ],
   },
   {
+    id: "oh-susanna",
+    title: "Oh! Susanna",
+    by: "Stephen Foster",
+    level: "Easy",
+    tempo: 110,
+    time: "4/4",
+    pickup: 1,
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "C4/8 D4 E4/q G4 G4/q. A4/8 G4/q E4 C4/q. D4/8 E4/q E4 D4 C4 D4/h. C4/8 D4 E4/q G4 G4/q. " +
+          "A4/8 G4/q E4 C4/q. D4/8 E4/q E4 D4 D4 C4/h.",
+      },
+    ],
+  },
+  {
+    id: "deck-the-halls",
+    title: "Deck the Halls",
+    by: "Traditional",
+    level: "Easy",
+    tempo: 110,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "G4/q. F4/8 E4/q D4 C4 D4 E4 C4 D4/8 E4 F4 D4 E4/q. D4/8 C4/q B3 C4/h G4/q. F4/8 E4/q D4 " +
+          "C4 D4 E4 C4 D4/8 E4 F4 D4 E4/q. D4/8 C4/q B3 C4/h D4/q. E4/8 F4/q D4 E4/q. F4/8 G4/q D4 " +
+          "E4/8 F#4 G4/q A4/8 B4 C5/q B4 A4 G4/h G4/q. F4/8 E4/q D4 C4 D4 E4 C4 A4/8 A4 A4 A4 G4/q. " +
+          "F4/8 E4/q D4 C4/h",
+      },
+    ],
+  },
+  {
+    id: "we-wish-you",
+    title: "We Wish You a Merry Christmas",
+    by: "Traditional",
+    level: "Easy",
+    tempo: 110,
+    time: "3/4",
+    pickup: 1,
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "G4/q C5 C5/8 D5 C5 B4 A4/q A4 A4 D5 D5/8 E5 D5 C5 B4/q G4 G4 E5 E5/8 F5 E5 D5 C5/q A4 " +
+          "G4/8 G4 A4/q D5 B4 C5/h",
+      },
+    ],
+  },
+  {
+    id: "largo-new-world",
+    title: "Largo (Going Home)",
+    by: "Antonín Dvořák",
+    level: "Easy",
+    tempo: 60,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "E4/q. G4/8 G4/h E4/q. D4/8 C4/h D4/q. E4/8 G4/q. E4/8 D4/w E4/q. G4/8 G4/h E4/q. D4/8 " +
+          "C4/h D4/q. E4/8 D4/q. C4/8 C4/w",
+      },
+    ],
+  },
+  {
     id: "minuet-in-g",
     title: "Minuet in G",
     by: "Christian Petzold",
@@ -334,6 +434,23 @@ export const SONGS = [
       {
         clef: "bass",
         notes: "D3/h A2 B2 F#2 G2 D2 G2 A2 D3 A2 B2 F#2 G2 D2 G2 A2",
+      },
+    ],
+  },
+  {
+    id: "mountain-king",
+    title: "In the Hall of the Mountain King (opening)",
+    by: "Edvard Grieg",
+    level: "Intermediate",
+    tempo: 120,
+    time: "4/4",
+    parts: [
+      {
+        clef: "treble",
+        notes:
+          "A3/8 B3 C4 D4 E4 C4 E4/q D#4/8 B3 D#4/q D4/8 Bb3 D4/q A3/8 B3 C4 D4 E4 C4 E4 A4 G4 E4 C4 " +
+          "E4 G4/h A3/8 B3 C4 D4 E4 C4 E4/q D#4/8 B3 D#4/q D4/8 Bb3 D4/q A3/8 B3 C4 D4 E4 C4 E4 A4 " +
+          "G4 E4 C4 E4 G4/h",
       },
     ],
   },

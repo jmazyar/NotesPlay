@@ -50,6 +50,10 @@ const FILES = [
   "samples/saints.png",
   "samples/minuet.png",
   "samples/bass.png",
+  "samples/dotted.png",
+  "samples/flats.png",
+  "samples/sharps.png",
+  "samples/chords.png",
   "samples/photo.jpg",
   // The piano recordings (A, C, D♯, F♯ in each octave), see js/audio.js
   ...["A1", "C2", "Ds2", "Fs2", "A2", "C3", "Ds3", "Fs3", "A3", "C4", "Ds4", "Fs4",

@@ -176,6 +176,8 @@ The **Songs** tab has short pieces to start with. Pick one: its notes appear on 
 | Row, Row, Row Your Boat | Traditional | ★ Beginner |
 | London Bridge Is Falling Down | Traditional | ★ Beginner |
 | Old MacDonald Had a Farm | Traditional | ★ Beginner |
+| Au Clair de la Lune | Traditional | ★ Beginner |
+| Yankee Doodle | Traditional | ★ Beginner |
 | Ode to Joy (two hands) | Ludwig van Beethoven | ★★ Easy |
 | Amazing Grace (opening) | Traditional | ★★ Easy |
 | Jingle Bells (chorus) | James Lord Pierpont | ★★ Easy |
@@ -183,10 +185,15 @@ The **Songs** tab has short pieces to start with. Pick one: its notes appear on 
 | Lullaby (Wiegenlied) | Johannes Brahms | ★★ Easy |
 | Silent Night | Franz Xaver Gruber | ★★ Easy |
 | Auld Lang Syne | Traditional | ★★ Easy |
+| Oh! Susanna | Stephen Foster | ★★ Easy |
+| Deck the Halls | Traditional | ★★ Easy |
+| We Wish You a Merry Christmas | Traditional | ★★ Easy |
+| Largo (Going Home) | Antonín Dvořák | ★★ Easy |
 | Minuet in G | Christian Petzold | ★★★ Intermediate |
 | Greensleeves | Traditional | ★★★ Intermediate |
 | Für Elise (opening) | Ludwig van Beethoven | ★★★ Intermediate |
 | Canon in D (two hands) | Johann Pachelbel | ★★★ Intermediate |
+| In the Hall of the Mountain King (opening) | Edvard Grieg | ★★★ Intermediate |
 | Eine kleine Nachtmusik (opening) | Wolfgang Amadeus Mozart | ★★★★ Advanced |
 | Rondo alla Turca (opening) | Wolfgang Amadeus Mozart | ★★★★ Advanced |
 | Prelude in C (opening, two hands) | Johann Sebastian Bach | ★★★★ Advanced |
@@ -209,6 +216,10 @@ All of them are in the public domain, and written with their real rhythms, sixte
    - **With rests**: *When the Saints Go Marching In*, with rests and whole notes;
    - **Key of G, eighths**: Petzold's *Minuet in G*, with a key signature and beamed eighth notes;
    - **Bass clef**: *Twinkle, Twinkle, Little Star* in the bass clef;
+   - **Dotted notes**: *Silent Night*, with dotted quarters and dotted halves;
+   - **Key of F, flats**: *Ode to Joy* in F major, where every B is played B♭;
+   - **Sharps, sixteenths**: the opening of *Für Elise*, with sharps, a natural and beamed sixteenth notes;
+   - **Chords**: three-note chords, C – F – G – C;
    - **Phone photo**: *Frère Jacques*, tilted, a little blurred and unevenly lit, like a real photo.
 2. Your own picture is shown first with a blue frame. Drag its corners or edges (with the mouse or a finger) to keep only the notes you want, leaving out titles, words or other staves; drag the middle to move it. **⟲** and **⟳** turn the picture a quarter turn, for a photo taken sideways. Then press **✓ Read these notes**, or **Read all** for the whole picture. The samples are read at once.
 3. The notes that were found are marked in blue on the picture (rests in a dashed box) and written on the staff. Press **▶ Play** to hear them.
