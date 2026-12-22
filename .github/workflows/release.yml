@@ -73,11 +73,15 @@ jobs:
           echo "### Publishing $tag from \`$GITHUB_REF_NAME\`" >> "$GITHUB_STEP_SUMMARY"
 
   # Unit tests of the music code and browser tests of the app and the note recognition.
-  # Nothing is published unless they pass.
+  # Nothing is published unless they pass. They run in Playwright's own image, which already
+  # has Chromium and everything it needs: nothing to download or install on each run.
   test:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble # the same version as dev/package.json
+      options: --ipc=host
     defaults:
       run:
         working-directory: dev
@@ -86,28 +90,37 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.head }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-1.66.1-${{ runner.os }}
-      - name: Install the test tools and the browser
-        run: |
-          npm ci
-          npx playwright install --with-deps chromium
+      - name: Install the test tools
+        run: npm ci
       - name: Tests
         run: npm test
+
+  # The README screenshots, taken at the same time as the tests (the release does not wait for them).
+  take-screenshots:
+    needs: plan
+    if: inputs.screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    defaults:
+      run:
+        working-directory: dev
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.head }}
+          persist-credentials: false
+      - name: Install the test tools
+        run: npm ci
       - name: Take the README screenshots
-        if: inputs.screenshots
-        run: node tests/screenshots.mjs "$RUNNER_TEMP/screenshots"
+        run: node tests/screenshots.mjs new-screenshots
       - name: Keep the screenshots
-        if: inputs.screenshots
         uses: actions/upload-artifact@v7
         with:
           name: screenshots
-          path: ${{ runner.temp }}/screenshots
+          path: dev/new-screenshots # (in the checkout: a container sees runner.temp elsewhere)
           retention-days: 14
 
   release:
@@ -158,7 +171,7 @@ jobs:
 
   # Commits the new README screenshots. A failure here does not affect the release.
   screenshots:
-    needs: [test, release]
+    needs: [take-screenshots, release]
     if: inputs.screenshots && github.ref_type == 'branch'
     continue-on-error: true
     runs-on: ubuntu-latest
