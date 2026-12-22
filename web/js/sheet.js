@@ -44,6 +44,7 @@ export function render() {
   $("#scale-guess").textContent = guesses.length
     ? `These notes fit: ${guesses.map((g) => g.name).join(" · ")}`
     : isEmpty(state.song) ? "No notes yet: tap the staff, play the piano, pick a song or scale, or read an image." : "";
+  $("#scale-guess").title = $("#scale-guess").textContent; // one line on screen: the rest when pointed at
   renderEditBar();
 }
 

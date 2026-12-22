@@ -24,7 +24,9 @@ export function playStaff() {
     onStep: (i) => {
       showPlaying(i);
       keepPlayingInView();
-      for (const { event } of steps[i].items) for (const note of event.notes) piano.flash(toMidi(note), 300);
+      const midis = steps[i].items.flatMap(({ event }) => event.notes.map(toMidi));
+      for (const midi of midis) piano.flash(midi, 300);
+      if (midis.length) piano.reveal(midis[0]); // a narrow piano scrolls to the keys that sound
     },
     onDone: () => {
       state.playing = false;

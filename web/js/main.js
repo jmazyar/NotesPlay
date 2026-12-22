@@ -51,10 +51,17 @@ loadSharedNotes();
 showSongOnPiano();
 // The music font may still be loading on the first draw; draw again once it is ready.
 document.fonts?.ready.then(render);
+// A new width needs new rows of staves. Only the width: a phone's address bar showing or
+// hiding while the page scrolls changes the height, and must not redraw the staff each time.
 let resizeTimer;
+let drawnWidth = window.innerWidth;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(render, 150); // once the resizing stops
+  resizeTimer = setTimeout(() => {
+    if (window.innerWidth === drawnWidth) return;
+    drawnWidth = window.innerWidth;
+    render();
+  }, 150); // once the resizing stops
 });
 
 // Handy for exploring in the browser console: try  nsp.state.song

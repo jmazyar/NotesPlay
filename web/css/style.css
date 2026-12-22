@@ -272,7 +272,8 @@ label.button.primary { color: var(--on-accent); }
      (about 420px), so the whole staff and the piano fit on the screen together. */
   height: clamp(160px, 100vh - 420px, 520px);
   height: clamp(160px, 100svh - 420px, 520px); /* svh: the same with or without a phone's address bar, so it never changes while scrolling */
-  overscroll-behavior: contain;
+  /* (no overscroll-behavior: contain: at the top or end of the staff, the wheel or
+     a finger goes on to scroll the page, so the page never feels stuck under the pointer) */
   scrollbar-gutter: stable; /* room for a scrollbar, so the width does not change */
   background: var(--paper);
   border-radius: var(--radius-md);
@@ -344,6 +345,10 @@ label.button.primary { color: var(--on-accent); }
 .edit-bar .segmented button { color: #8a7a74; }
 .edit-bar .segmented button.selected { background: var(--card); color: var(--edit-text); }
 .edit-bar .toggle[aria-pressed="true"] { background: var(--card); color: var(--edit-text); box-shadow: inset 0 0 0 1.5px var(--edit-text); }
+
+/* "These notes fit: …": always one line (the whole text in its tooltip), even when
+   empty, so the piano below does not move as notes are written */
+#scale-guess { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.5em; }
 
 /* Messages under the staff: practice progress, and the 💡 line that explains an option */
 .practice-hint {
