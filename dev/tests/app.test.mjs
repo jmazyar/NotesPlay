@@ -351,7 +351,9 @@ test("a held key keeps sounding until it is let go, like a real piano", async ()
   });
   const sounds = () => page.evaluate(() => sounds.join(" "));
   const center = async (midi) => {
-    const box = await page.locator(`.key[data-midi="${midi}"]`).boundingBox();
+    const key = page.locator(`.key[data-midi="${midi}"]`);
+    await key.scrollIntoViewIfNeeded(); // the staff is tall: the piano may be below the window
+    const box = await key.boundingBox();
     return [box.x + box.width / 2, box.y + box.height * 0.85];
   };
   await page.mouse.move(...(await center(60)));

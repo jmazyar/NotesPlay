@@ -68,7 +68,7 @@ After the first visit the app also opens without internet. To use it without Git
 - **New notes**, right under the staff, sets whether the next notes are whole, half, quarter, eighth or sixteenth notes, whether you play them on the piano or tap them on the staff. **• Dotted** makes them dotted notes (see below). **Rest** adds a silence of that length.
 - Eighth and sixteenth notes within one beat are joined by beams, as in printed music.
 - Untick **✏️ Write notes to the staff** (above the piano) to just play.
-- The staff keeps the same height, so the piano below it stays in place: a long song scrolls inside the staff, and it scrolls along to each note you write. The help under the staff can be hidden with its **✕**.
+- The staff keeps the same height, as tall as the window allows with the piano still in sight, so the piano below it stays in place: a long song scrolls inside the staff, and it scrolls along to each note you write. The help under the staff can be hidden with its **✕**.
 - On a narrow screen the piano scrolls sideways by itself: to the notes of a song you open, to the keys <kbd>X</kbd> / <kbd>C</kbd> move to, and to keys played on a MIDI keyboard.
 - **⤢ Full screen** (above the piano) fills the screen with big keys, easier to play on a phone turned sideways. What you play is still written on the staff; **✕ Close**, <kbd>Esc</kbd> or Back returns.
 - Black keys are named to fit the song's key, or else the scale chosen on the **Scales** tab: in F major the key between A and B is B♭, in C major it is A♯.
